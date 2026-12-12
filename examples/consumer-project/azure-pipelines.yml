@@ -1,0 +1,55 @@
+# Consumer pipeline: this file lives in a DIFFERENT repository from the templates.
+# Update the repository name, branch, service connections, backend and environment values.
+
+trigger:
+  branches:
+    include:
+      - main
+
+resources:
+  repositories:
+    - repository: terraformTemplates
+      type: git
+      # Format: ProjectName/RepositoryName (same Azure DevOps organization).
+      name: PlatformEngineering/terraform-pipeline-templates
+      ref: refs/heads/main
+
+pool:
+  name: Default
+
+stages:
+  # Reusable scan stage from the central template repository.
+  - template: terraform/stages/scan.yml@terraformTemplates
+    parameters:
+      # The templates check out self (the consumer repository) in each job.
+      workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+      tflintFailOnIssues: false
+      trivyFailOnIssues: false
+
+  # Reusable plan stage. It consumes Terraform files from THIS repository.
+  - template: terraform/stages/plan.yml@terraformTemplates
+    parameters:
+      terraformVersion: '1.9.8'
+      workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+      serviceConnection: 'NovemberSP'
+      backendServiceConnection: 'NovemberSP'
+      backendResourceGroupName: 'rgforstate'
+      backendStorageAccountName: 'astorageforstate'
+      backendContainerName: 'acontainerforstate'
+      backendKey: 'nextops-dev.terraform.tfstate'
+      planArtifactName: 'nextops-dev-plan'
+
+  # Optional: enable this stage after reviewing the saved plan artifact.
+  # Configure approval/checks on the Azure DevOps Environment named "dev".
+  - template: terraform/stages/apply.yml@terraformTemplates
+    parameters:
+      terraformVersion: '1.9.8'
+      workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+      serviceConnection: 'NovemberSP'
+      backendServiceConnection: 'NovemberSP'
+      backendResourceGroupName: 'rgforstate'
+      backendStorageAccountName: 'astorageforstate'
+      backendContainerName: 'acontainerforstate'
+      backendKey: 'nextops-dev.terraform.tfstate'
+      planArtifactName: 'nextops-dev-plan'
+      environment: 'dev'

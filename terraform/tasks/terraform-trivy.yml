@@ -1,0 +1,43 @@
+parameters:
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: failOnIssues
+    type: boolean
+    default: false
+  - name: severity
+    type: string
+    default: 'HIGH,CRITICAL'
+  - name: reportDirectory
+    type: string
+    default: '$(Build.ArtifactStagingDirectory)/trivy'
+
+steps:
+  - bash: |
+      set -uo pipefail
+      mkdir -p '${{ parameters.reportDirectory }}'
+      trivy --version
+
+      set +e
+      if [ '${{ parameters.failOnIssues }}' = 'True' ]; then
+        trivy config \
+          --severity '${{ parameters.severity }}' \
+          --exit-code 1 \
+          --format json \
+          --output '${{ parameters.reportDirectory }}/trivy-report.json' \
+          '${{ parameters.workingDirectory }}'
+      else
+        trivy config \
+          --severity '${{ parameters.severity }}' \
+          --format json \
+          --output '${{ parameters.reportDirectory }}/trivy-report.json' \
+          '${{ parameters.workingDirectory }}'
+      fi
+      scan_exit=$?
+      set -e
+
+      echo "Trivy exit code: ${scan_exit}"
+      if [ "$scan_exit" -ne 0 ] && [ '${{ parameters.failOnIssues }}' = 'True' ]; then
+        exit "$scan_exit"
+      fi
+    displayName: 'Run Trivy IaC Security Scan'

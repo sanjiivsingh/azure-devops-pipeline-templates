@@ -1,0 +1,48 @@
+parameters:
+  - name: terraformVersion
+    type: string
+    default: '1.9.8'
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: serviceConnection
+    type: string
+  - name: backendServiceConnection
+    type: string
+  - name: backendResourceGroupName
+    type: string
+  - name: backendStorageAccountName
+    type: string
+  - name: backendContainerName
+    type: string
+  - name: backendKey
+    type: string
+  - name: planArtifactName
+    type: string
+    default: 'terraform-plan'
+  - name: environment
+    type: string
+    default: 'dev'
+  - name: dependsOn
+    type: object
+    default:
+      - Plan
+
+stages:
+  - stage: Apply
+    displayName: 'Terraform Apply'
+    dependsOn: ${{ parameters.dependsOn }}
+    condition: succeeded()
+    jobs:
+      - template: ../jobs/tfapply.yml
+        parameters:
+          terraformVersion: '${{ parameters.terraformVersion }}'
+          workingDirectory: '${{ parameters.workingDirectory }}'
+          serviceConnection: '${{ parameters.serviceConnection }}'
+          backendServiceConnection: '${{ parameters.backendServiceConnection }}'
+          backendResourceGroupName: '${{ parameters.backendResourceGroupName }}'
+          backendStorageAccountName: '${{ parameters.backendStorageAccountName }}'
+          backendContainerName: '${{ parameters.backendContainerName }}'
+          backendKey: '${{ parameters.backendKey }}'
+          planArtifactName: '${{ parameters.planArtifactName }}'
+          environment: '${{ parameters.environment }}'

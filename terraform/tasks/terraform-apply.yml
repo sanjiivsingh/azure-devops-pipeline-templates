@@ -1,0 +1,19 @@
+parameters:
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: serviceConnection
+    type: string
+  - name: planFile
+    type: string
+    default: '$(Pipeline.Workspace)/terraform-plan/tfplan'
+
+steps:
+  - task: TerraformTask@5
+    displayName: 'Terraform Apply Saved Plan'
+    inputs:
+      provider: 'azurerm'
+      command: 'apply'
+      commandOptions: '"${{ parameters.planFile }}"'
+      environmentServiceNameAzureRM: '${{ parameters.serviceConnection }}'
+      workingDirectory: '${{ parameters.workingDirectory }}'

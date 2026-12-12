@@ -1,0 +1,15 @@
+parameters:
+  - name: artifactName
+    type: string
+    default: 'terraform-plan'
+  - name: downloadPath
+    type: string
+    default: '$(Pipeline.Workspace)/terraform-plan'
+
+steps:
+  - task: DownloadPipelineArtifact@2
+    displayName: 'Download Saved Terraform Plan'
+    inputs:
+      buildType: 'current'
+      artifactName: '${{ parameters.artifactName }}'
+      targetPath: '${{ parameters.downloadPath }}'

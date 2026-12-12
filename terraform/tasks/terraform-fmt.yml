@@ -1,0 +1,11 @@
+parameters:
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+
+steps:
+  - bash: |
+      set -euo pipefail
+      terraform fmt -check -recursive
+    displayName: 'Terraform Format Check'
+    workingDirectory: '${{ parameters.workingDirectory }}'

@@ -1,0 +1,20 @@
+parameters:
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: tflintFailOnIssues
+    type: boolean
+    default: false
+  - name: trivyFailOnIssues
+    type: boolean
+    default: false
+
+stages:
+  - stage: Scan
+    displayName: 'Terraform Scan'
+    jobs:
+      - template: ../jobs/tfscan.yml
+        parameters:
+          workingDirectory: '${{ parameters.workingDirectory }}'
+          tflintFailOnIssues: ${{ parameters.tflintFailOnIssues }}
+          trivyFailOnIssues: ${{ parameters.trivyFailOnIssues }}

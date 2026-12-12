@@ -1,0 +1,27 @@
+parameters:
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: serviceConnection
+    type: string
+  - name: planFile
+    type: string
+    default: '$(Build.ArtifactStagingDirectory)/terraform-plan/tfplan'
+  - name: additionalPlanOptions
+    type: string
+    default: ''
+
+steps:
+  - bash: |
+      set -euo pipefail
+      mkdir -p "$(dirname '${{ parameters.planFile }}')"
+    displayName: 'Prepare Terraform Plan Output'
+
+  - task: TerraformTask@5
+    displayName: 'Terraform Plan'
+    inputs:
+      provider: 'azurerm'
+      command: 'plan'
+      commandOptions: '-out="${{ parameters.planFile }}" ${{ parameters.additionalPlanOptions }}'
+      environmentServiceNameAzureRM: '${{ parameters.serviceConnection }}'
+      workingDirectory: '${{ parameters.workingDirectory }}'

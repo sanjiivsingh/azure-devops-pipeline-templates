@@ -1,0 +1,36 @@
+trigger: none
+
+pool:
+  name: Default
+
+stages:
+  - template: terraform/stages/scan.yml
+    parameters:
+      workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+      tflintFailOnIssues: false
+      trivyFailOnIssues: false
+
+  - template: terraform/stages/plan.yml
+    parameters:
+      terraformVersion: '1.9.8'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+      serviceConnection: 'NovemberSP'
+      backendServiceConnection: 'NovemberSP'
+      backendResourceGroupName: 'rgforstate'
+      backendStorageAccountName: 'astorageforstate'
+      backendContainerName: 'acontainerforstate'
+      backendKey: 'dev.terraform.tfstate'
+      planArtifactName: 'terraform-plan-dev'
+
+  - template: terraform/stages/apply.yml
+    parameters:
+      terraformVersion: '1.9.8'
+      workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+      serviceConnection: 'NovemberSP'
+      backendServiceConnection: 'NovemberSP'
+      backendResourceGroupName: 'rgforstate'
+      backendStorageAccountName: 'astorageforstate'
+      backendContainerName: 'acontainerforstate'
+      backendKey: 'dev.terraform.tfstate'
+      planArtifactName: 'terraform-plan-dev'
+      environment: 'dev'

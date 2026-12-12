@@ -1,0 +1,15 @@
+parameters:
+  - name: planFile
+    type: string
+    default: '$(Build.ArtifactStagingDirectory)/terraform-plan/tfplan'
+  - name: artifactName
+    type: string
+    default: 'terraform-plan'
+
+steps:
+  - task: PublishPipelineArtifact@1
+    displayName: 'Publish Saved Terraform Plan'
+    inputs:
+      targetPath: '${{ parameters.planFile }}'
+      artifact: '${{ parameters.artifactName }}'
+      publishLocation: 'pipeline'

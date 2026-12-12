@@ -1,0 +1,42 @@
+parameters:
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: tflintFailOnIssues
+    type: boolean
+    default: false
+  - name: trivyFailOnIssues
+    type: boolean
+    default: false
+
+jobs:
+  - job: TerraformScan
+    displayName: 'Terraform Lint and Security Scan'
+    steps:
+      - checkout: self
+
+      - template: ../tasks/terraform-tflint.yml
+        parameters:
+          workingDirectory: '${{ parameters.workingDirectory }}'
+          failOnIssues: ${{ parameters.tflintFailOnIssues }}
+
+      - task: PublishPipelineArtifact@1
+        displayName: 'Publish TFLint Report'
+        condition: always()
+        inputs:
+          targetPath: '$(Build.ArtifactStagingDirectory)/tflint'
+          artifact: 'tflint-report'
+          publishLocation: 'pipeline'
+
+      - template: ../tasks/terraform-trivy.yml
+        parameters:
+          workingDirectory: '${{ parameters.workingDirectory }}'
+          failOnIssues: ${{ parameters.trivyFailOnIssues }}
+
+      - task: PublishPipelineArtifact@1
+        displayName: 'Publish Trivy Report'
+        condition: always()
+        inputs:
+          targetPath: '$(Build.ArtifactStagingDirectory)/trivy'
+          artifact: 'trivy-report'
+          publishLocation: 'pipeline'

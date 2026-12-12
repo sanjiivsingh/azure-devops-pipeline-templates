@@ -1,0 +1,62 @@
+parameters:
+  - name: terraformVersion
+    type: string
+    default: '1.9.8'
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: serviceConnection
+    type: string
+  - name: backendServiceConnection
+    type: string
+  - name: backendResourceGroupName
+    type: string
+  - name: backendStorageAccountName
+    type: string
+  - name: backendContainerName
+    type: string
+  - name: backendKey
+    type: string
+  - name: planArtifactName
+    type: string
+    default: 'terraform-plan'
+  - name: additionalPlanOptions
+    type: string
+    default: ''
+
+jobs:
+  - job: TerraformPlan
+    displayName: 'Terraform Plan'
+    steps:
+      - checkout: self
+
+      - template: ../tasks/terraform-installer.yml
+        parameters:
+          terraformVersion: '${{ parameters.terraformVersion }}'
+
+      - template: ../tasks/terraform-fmt.yml
+        parameters:
+          workingDirectory: '${{ parameters.workingDirectory }}'
+
+      - template: ../tasks/terraform-init.yml
+        parameters:
+          workingDirectory: '${{ parameters.workingDirectory }}'
+          backendServiceConnection: '${{ parameters.backendServiceConnection }}'
+          backendResourceGroupName: '${{ parameters.backendResourceGroupName }}'
+          backendStorageAccountName: '${{ parameters.backendStorageAccountName }}'
+          backendContainerName: '${{ parameters.backendContainerName }}'
+          backendKey: '${{ parameters.backendKey }}'
+
+      - template: ../tasks/terraform-validate.yml
+        parameters:
+          workingDirectory: '${{ parameters.workingDirectory }}'
+
+      - template: ../tasks/terraform-plan.yml
+        parameters:
+          workingDirectory: '${{ parameters.workingDirectory }}'
+          serviceConnection: '${{ parameters.serviceConnection }}'
+          additionalPlanOptions: '${{ parameters.additionalPlanOptions }}'
+
+      - template: ../tasks/terraform-publish-plan.yml
+        parameters:
+          artifactName: '${{ parameters.planArtifactName }}'
