@@ -52,6 +52,30 @@ parameters:
   - name: gitleaksFailOnIssues
     type: boolean
     default: false
+  - name: runSemgrep
+    type: boolean
+    default: false
+  - name: semgrepConfig
+    type: string
+    default: 'auto'
+  - name: semgrepFailOnIssues
+    type: boolean
+    default: false
+  - name: runDependencyCheck
+    type: boolean
+    default: false
+  - name: dependencyCheckFailOnIssues
+    type: boolean
+    default: false
+  - name: dependencyCheckFailCvss
+    type: string
+    default: '7'
+  - name: runSbom
+    type: boolean
+    default: false
+  - name: sbomFormat
+    type: string
+    default: 'cyclonedx-json'
   - name: publishArtifact
     type: boolean
     default: true
@@ -101,6 +125,14 @@ stages:
           runGitleaks: ${{ parameters.runGitleaks }}
           trivyFailOnIssues: ${{ parameters.trivyFailOnIssues }}
           gitleaksFailOnIssues: ${{ parameters.gitleaksFailOnIssues }}
+          runSemgrep: ${{ parameters.runSemgrep }}
+          semgrepConfig: '${{ parameters.semgrepConfig }}'
+          semgrepFailOnIssues: ${{ parameters.semgrepFailOnIssues }}
+          runDependencyCheck: ${{ parameters.runDependencyCheck }}
+          dependencyCheckFailOnIssues: ${{ parameters.dependencyCheckFailOnIssues }}
+          dependencyCheckFailCvss: '${{ parameters.dependencyCheckFailCvss }}'
+          runSbom: ${{ parameters.runSbom }}
+          sbomFormat: '${{ parameters.sbomFormat }}'
           publishArtifact: ${{ parameters.publishArtifact }}
           artifactTargetPath: '${{ parameters.artifactTargetPath }}'
           artifactName: '${{ parameters.artifactName }}'

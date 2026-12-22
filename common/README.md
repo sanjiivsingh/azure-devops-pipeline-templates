@@ -2,7 +2,7 @@
 
 Shared Azure DevOps YAML templates used by **both** `infrastructure/` and `application/` pipelines:
 
-- [`tasks/manual-approval.yml`](tasks/README.md) — `ManualValidation@1` approval step
+- [`tasks/`](tasks/README.md) — `ManualValidation@1` approval step + OWASP DevSecOps security tasks (`Semgrep` SAST, `OWASP Dependency-Check` SCA, `Syft` SBOM, `OWASP ZAP` DAST)
 - [`jobs/manual-approval.yml`](jobs/README.md) — `pool: server` approval job
 - [`stages/manual-approval.yml`](stages/README.md) — End-to-end approval stage
 

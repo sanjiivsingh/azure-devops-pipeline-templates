@@ -67,3 +67,7 @@ stages:
           sshRunRemoteCommand: ${{ coalesce(env.sshRunRemoteCommand, true) }}
           sshInlineScript: '${{ coalesce(env.sshInlineScript, ''echo "Deployment files copied successfully."'') }}'
           customDeployScript: '${{ coalesce(env.customDeployScript, '''') }}'
+          runZapDast: ${{ coalesce(env.runZapDast, false) }}
+          zapTargetUrl: '${{ coalesce(env.zapTargetUrl, '''') }}'
+          zapScanType: '${{ coalesce(env.zapScanType, ''baseline'') }}'
+          zapFailOnIssues: ${{ coalesce(env.zapFailOnIssues, false) }}

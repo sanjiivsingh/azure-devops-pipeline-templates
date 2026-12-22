@@ -17,6 +17,10 @@ Supports `.NET`, `Node.js`, `Python`, or `custom` builds, automated linting/test
 | `runLint` / `runTests` | `true` / `true` | Toggle lint and unit test steps |
 | `runSecurityScan` | `true` | Toggle `Trivy` FS + `Gitleaks` secret scan |
 | `trivyFailOnIssues` / `gitleaksFailOnIssues` | `false` / `false` | Fail CI if vulnerabilities or secrets are detected |
+| `runSemgrep` / `semgrepFailOnIssues` | `false` / `false` | OWASP SAST via Semgrep (`semgrepConfig`: `'auto'`) |
+| `runDependencyCheck` / `dependencyCheckFailOnIssues` | `false` / `false` | OWASP Dependency-Check SCA (`dependencyCheckFailCvss`: `'7'`) |
+| `runSbom` / `sbomFormat` | `false` / `'cyclonedx-json'` | Generate SBOM via Syft (`cyclonedx-json` \| `spdx-json` \| `syft-json`) |
+| `scanImage` / `imageScanFailOnIssues` | `false` / `false` | Scan built Docker image with Trivy before push |
 | `publishArtifact` | `true` | Set `false` on PR validation pipelines |
 | `artifactTargetPath` / `artifactName` | `'$(Build.ArtifactStagingDirectory)/app'` / `'app-artifact'` | Output folder and published artifact name |
 | `buildContainer` | `false` | Set `true` to chain `app-container-build.yml` |
@@ -48,6 +52,14 @@ Set `deployTarget` to match your hosting platform:
 
 ---
 
-## 3.3 Multi-Environment CD (`application/stages/deploy-environments.yml`)
+## 3.3 Post-Deployment DAST (OWASP ZAP)
+Enable `runZapDast: true` in `cd.yml`, `app-deploy.yml`, or `deploy-environments.yml` to run an automated dynamic security scan against the deployed environment URL:
+- `zapTargetUrl`: Target URL (e.g., `https://app-workload-dev-eus-001.azurewebsites.net`).
+- `zapScanType`: `baseline` (default) | `full` | `api`.
+- `zapFailOnIssues`: `false` (default) | `true`.
+
+---
+
+## 3.4 Multi-Environment CD (`application/stages/deploy-environments.yml`)
 
 Each item in `environments[]` can override `deployTarget`, `pool`, `artifactName`, and `approvalRequired: true` (inserts `ManualValidation@1` before that environment's `Deploy_<name>` stage). See [`examples/app/cd/azure-pipelines.yml`](../examples/app/cd/azure-pipelines.yml).

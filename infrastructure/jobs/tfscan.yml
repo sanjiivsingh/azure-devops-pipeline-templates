@@ -20,6 +20,9 @@ parameters:
   - name: runGitleaks
     type: boolean
     default: false
+  - name: runSemgrep
+    type: boolean
+    default: false
   - name: tflintFailOnIssues
     type: boolean
     default: false
@@ -50,6 +53,15 @@ parameters:
   - name: gitleaksAdditionalOptions
     type: string
     default: ''
+  - name: semgrepConfig
+    type: string
+    default: 'p/terraform'
+  - name: semgrepFailOnIssues
+    type: boolean
+    default: false
+  - name: semgrepSeverity
+    type: string
+    default: ''
   - name: publishScanReports
     type: boolean
     default: true
@@ -58,7 +70,7 @@ parameters:
     default: ''
 
 jobs:
-  - ${{ if or(eq(parameters.runTflint, true), eq(parameters.runTrivy, true), eq(parameters.runCheckov, true), eq(parameters.runGitleaks, true)) }}:
+  - ${{ if or(eq(parameters.runTflint, true), eq(parameters.runTrivy, true), eq(parameters.runCheckov, true), eq(parameters.runGitleaks, true), eq(parameters.runSemgrep, true)) }}:
       - job: '${{ parameters.jobName }}'
         displayName: 'Terraform Lint and Security Scan'
         ${{ if ne(length(parameters.pool), 0) }}:
@@ -130,4 +142,21 @@ jobs:
                     inputs:
                       targetPath: '$(Build.ArtifactStagingDirectory)/gitleaks'
                       artifact: '${{ parameters.artifactPrefix }}gitleaks-report'
+                      publishLocation: 'pipeline'
+
+          - ${{ if eq(parameters.runSemgrep, true) }}:
+              - template: ../../common/tasks/security-semgrep.yml
+                parameters:
+                  workingDirectory: '${{ parameters.workingDirectory }}'
+                  config: '${{ parameters.semgrepConfig }}'
+                  failOnIssues: ${{ parameters.semgrepFailOnIssues }}
+                  severity: '${{ parameters.semgrepSeverity }}'
+
+              - ${{ if eq(parameters.publishScanReports, true) }}:
+                  - task: PublishPipelineArtifact@1
+                    displayName: 'Publish Semgrep Report'
+                    condition: always()
+                    inputs:
+                      targetPath: '$(Build.ArtifactStagingDirectory)/semgrep'
+                      artifact: '${{ parameters.artifactPrefix }}semgrep-report'
                       publishLocation: 'pipeline'

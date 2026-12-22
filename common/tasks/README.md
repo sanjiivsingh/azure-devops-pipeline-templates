@@ -1,7 +1,11 @@
 # Common Tasks (`common/tasks/`)
 
-| Template | Purpose | Key Parameters |
-|---|---|---|
-| [`manual-approval.yml`](manual-approval.yml) | Runs `ManualValidation@1` | `notifyUsers`, `approvers`, `allowApproversToApproveTheirOwnRuns`, `instructions`, `onTimeout` |
+Shared tasks used across both `infrastructure/` and `application/` pipelines, including **OWASP DevSecOps** security scanners and human approval gates.
 
-> **Important**: `ManualValidation@1` must run inside a job with `pool: server`.
+| Template | Category | Purpose | Key Parameters |
+|---|---|---|---|
+| [`manual-approval.yml`](manual-approval.yml) | Governance | Runs `ManualValidation@1` (requires `pool: server`) | `notifyUsers`, `approvers`, `allowApproversToApproveTheirOwnRuns`, `instructions`, `onTimeout` |
+| [`security-semgrep.yml`](security-semgrep.yml) | SAST | Multi-language & IaC static analysis via Semgrep | `workingDirectory`, `config`, `failOnIssues`, `severity`, `additionalOptions` |
+| [`security-owasp-dependency-check.yml`](security-owasp-dependency-check.yml) | SCA | Dependency vulnerability scan via OWASP Dependency-Check | `projectName`, `scanPath`, `failOnIssues`, `failOnCvss`, `formats` |
+| [`security-sbom-syft.yml`](security-sbom-syft.yml) | SBOM | Generates CycloneDX / SPDX SBOM via Syft | `target`, `outputFormat`, `reportDirectory`, `outputFileName` |
+| [`security-owasp-zap.yml`](security-owasp-zap.yml) | DAST | Dynamic web/API scan via OWASP ZAP (`baseline` \| `full` \| `api`) | `targetUrl`, `scanType`, `failOnIssues`, `zapImage`, `additionalOptions` |

@@ -1,0 +1,60 @@
+parameters:
+  - name: targetUrl
+    type: string
+  - name: scanType
+    type: string
+    default: 'baseline'
+    values:
+      - baseline
+      - full
+      - api
+  - name: failOnIssues
+    type: boolean
+    default: false
+  - name: zapImage
+    type: string
+    default: 'ghcr.io/zaproxy/zaproxy:stable'
+  - name: additionalOptions
+    type: string
+    default: ''
+  - name: reportDirectory
+    type: string
+    default: '$(Build.ArtifactStagingDirectory)/owasp-zap'
+
+steps:
+  - bash: |
+      set -uo pipefail
+      mkdir -p '${{ parameters.reportDirectory }}'
+
+      case '${{ parameters.scanType }}' in
+        baseline) zap_script='zap-baseline.py' ;;
+        full)     zap_script='zap-full-scan.py' ;;
+        api)      zap_script='zap-api-scan.py' ;;
+      esac
+
+      args=(
+        -t '${{ parameters.targetUrl }}'
+        -J 'zap-report.json'
+        -r 'zap-report.html'
+      )
+
+      if [ -n '${{ parameters.additionalOptions }}' ]; then
+        # shellcheck disable=SC2206
+        extra_args=(${{ parameters.additionalOptions }})
+        args+=("${extra_args[@]}")
+      fi
+
+      set +e
+      docker run --rm \
+        -v '${{ parameters.reportDirectory }}:/zap/wrk/:rw' \
+        '${{ parameters.zapImage }}' \
+        "$zap_script" "${args[@]}"
+      scan_exit=$?
+      set -e
+
+      echo "OWASP ZAP exit code: ${scan_exit}"
+      # ZAP returns 0 (pass), 2 (warnings), 1/3 (fail/error)
+      if [ "$scan_exit" -ne 0 ] && [ '${{ parameters.failOnIssues }}' = 'True' ]; then
+        exit "$scan_exit"
+      fi
+    displayName: 'Run OWASP ZAP DAST Scan (${{ parameters.scanType }})'

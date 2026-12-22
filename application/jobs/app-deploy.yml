@@ -95,6 +95,19 @@ parameters:
   - name: customDeployScript
     type: string
     default: ''
+  # Post-deployment OWASP ZAP DAST parameters
+  - name: runZapDast
+    type: boolean
+    default: false
+  - name: zapTargetUrl
+    type: string
+    default: ''
+  - name: zapScanType
+    type: string
+    default: 'baseline'
+  - name: zapFailOnIssues
+    type: boolean
+    default: false
 
 jobs:
   - deployment: '${{ parameters.jobName }}'
@@ -152,3 +165,18 @@ jobs:
                     set -euo pipefail
                     ${{ parameters.customDeployScript }}
                   displayName: 'Run Custom Deployment'
+
+            - ${{ if and(eq(parameters.runZapDast, true), ne(parameters.zapTargetUrl, '')) }}:
+                - template: ../../common/tasks/security-owasp-zap.yml
+                  parameters:
+                    targetUrl: '${{ parameters.zapTargetUrl }}'
+                    scanType: '${{ parameters.zapScanType }}'
+                    failOnIssues: ${{ parameters.zapFailOnIssues }}
+
+                - task: PublishPipelineArtifact@1
+                  displayName: 'Publish OWASP ZAP DAST Report'
+                  condition: always()
+                  inputs:
+                    targetPath: '$(Build.ArtifactStagingDirectory)/owasp-zap'
+                    artifact: 'owasp-zap-report-${{ parameters.environment }}'
+                    publishLocation: 'pipeline'

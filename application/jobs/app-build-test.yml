@@ -46,6 +46,30 @@ parameters:
   - name: gitleaksFailOnIssues
     type: boolean
     default: false
+  - name: runSemgrep
+    type: boolean
+    default: false
+  - name: semgrepConfig
+    type: string
+    default: 'auto'
+  - name: semgrepFailOnIssues
+    type: boolean
+    default: false
+  - name: runDependencyCheck
+    type: boolean
+    default: false
+  - name: dependencyCheckFailOnIssues
+    type: boolean
+    default: false
+  - name: dependencyCheckFailCvss
+    type: string
+    default: '7'
+  - name: runSbom
+    type: boolean
+    default: false
+  - name: sbomFormat
+    type: string
+    default: 'cyclonedx-json'
   - name: publishArtifact
     type: boolean
     default: true
@@ -110,6 +134,50 @@ jobs:
             inputs:
               targetPath: '$(Build.ArtifactStagingDirectory)/app-security'
               artifact: 'app-security-reports'
+              publishLocation: 'pipeline'
+
+      - ${{ if eq(parameters.runSemgrep, true) }}:
+          - template: ../../common/tasks/security-semgrep.yml
+            parameters:
+              workingDirectory: '${{ parameters.workingDirectory }}'
+              config: '${{ parameters.semgrepConfig }}'
+              failOnIssues: ${{ parameters.semgrepFailOnIssues }}
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish Semgrep SAST Report'
+            condition: always()
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/semgrep'
+              artifact: 'app-semgrep-report'
+              publishLocation: 'pipeline'
+
+      - ${{ if eq(parameters.runDependencyCheck, true) }}:
+          - template: ../../common/tasks/security-owasp-dependency-check.yml
+            parameters:
+              scanPath: '${{ parameters.workingDirectory }}'
+              failOnIssues: ${{ parameters.dependencyCheckFailOnIssues }}
+              failOnCvss: '${{ parameters.dependencyCheckFailCvss }}'
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish OWASP Dependency-Check Report'
+            condition: always()
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/dependency-check'
+              artifact: 'app-dependency-check-report'
+              publishLocation: 'pipeline'
+
+      - ${{ if eq(parameters.runSbom, true) }}:
+          - template: ../../common/tasks/security-sbom-syft.yml
+            parameters:
+              target: 'dir:${{ parameters.workingDirectory }}'
+              outputFormat: '${{ parameters.sbomFormat }}'
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish SBOM Artifact'
+            condition: always()
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/sbom'
+              artifact: 'app-sbom-report'
               publishLocation: 'pipeline'
 
       - ${{ if eq(parameters.publishArtifact, true) }}:

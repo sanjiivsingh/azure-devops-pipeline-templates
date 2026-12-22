@@ -1,0 +1,25 @@
+parameters:
+  - name: target
+    type: string
+    default: 'dir:$(System.DefaultWorkingDirectory)'
+  - name: outputFormat
+    type: string
+    default: 'cyclonedx-json'
+    values:
+      - cyclonedx-json
+      - spdx-json
+      - syft-json
+  - name: reportDirectory
+    type: string
+    default: '$(Build.ArtifactStagingDirectory)/sbom'
+  - name: outputFileName
+    type: string
+    default: 'sbom.json'
+
+steps:
+  - bash: |
+      set -euo pipefail
+      mkdir -p '${{ parameters.reportDirectory }}'
+      syft version
+      syft '${{ parameters.target }}' -o '${{ parameters.outputFormat }}=${{ parameters.reportDirectory }}/${{ parameters.outputFileName }}'
+    displayName: 'Generate SBOM with Syft'

@@ -1,0 +1,59 @@
+parameters:
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: config
+    type: string
+    default: 'auto'
+  - name: failOnIssues
+    type: boolean
+    default: false
+  - name: severity
+    type: string
+    default: ''
+  - name: additionalOptions
+    type: string
+    default: ''
+  - name: reportDirectory
+    type: string
+    default: '$(Build.ArtifactStagingDirectory)/semgrep'
+
+steps:
+  - bash: |
+      set -uo pipefail
+      mkdir -p '${{ parameters.reportDirectory }}'
+      semgrep --version
+
+      args=(
+        scan
+        --config '${{ parameters.config }}'
+        --json
+        --output '${{ parameters.reportDirectory }}/semgrep-report.json'
+      )
+
+      if [ '${{ parameters.failOnIssues }}' = 'True' ]; then
+        args+=(--error)
+      fi
+
+      if [ -n '${{ parameters.severity }}' ]; then
+        args+=(--severity '${{ parameters.severity }}')
+      fi
+
+      if [ -n '${{ parameters.additionalOptions }}' ]; then
+        # shellcheck disable=SC2206
+        extra_args=(${{ parameters.additionalOptions }})
+        args+=("${extra_args[@]}")
+      fi
+
+      args+=('${{ parameters.workingDirectory }}')
+
+      set +e
+      semgrep "${args[@]}"
+      scan_exit=$?
+      set -e
+
+      echo "Semgrep exit code: ${scan_exit}"
+      if [ "$scan_exit" -ne 0 ] && [ '${{ parameters.failOnIssues }}' = 'True' ]; then
+        exit "$scan_exit"
+      fi
+    displayName: 'Run Semgrep SAST Scan'

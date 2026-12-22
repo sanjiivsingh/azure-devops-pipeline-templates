@@ -32,6 +32,9 @@ parameters:
   - name: runGitleaks
     type: boolean
     default: false
+  - name: runSemgrep
+    type: boolean
+    default: false
   - name: tflintFailOnIssues
     type: boolean
     default: false
@@ -62,6 +65,15 @@ parameters:
   - name: gitleaksAdditionalOptions
     type: string
     default: ''
+  - name: semgrepConfig
+    type: string
+    default: 'p/terraform'
+  - name: semgrepFailOnIssues
+    type: boolean
+    default: false
+  - name: semgrepSeverity
+    type: string
+    default: ''
   - name: publishScanReports
     type: boolean
     default: true
@@ -70,7 +82,7 @@ parameters:
     default: ''
 
 stages:
-  - ${{ if or(eq(parameters.runTflint, true), eq(parameters.runTrivy, true), eq(parameters.runCheckov, true), eq(parameters.runGitleaks, true)) }}:
+  - ${{ if or(eq(parameters.runTflint, true), eq(parameters.runTrivy, true), eq(parameters.runCheckov, true), eq(parameters.runGitleaks, true), eq(parameters.runSemgrep, true)) }}:
       - stage: '${{ parameters.stageName }}'
         displayName: '${{ parameters.stageDisplayName }}'
         dependsOn: ${{ parameters.dependsOn }}
@@ -85,6 +97,7 @@ stages:
               runTrivy: ${{ parameters.runTrivy }}
               runCheckov: ${{ parameters.runCheckov }}
               runGitleaks: ${{ parameters.runGitleaks }}
+              runSemgrep: ${{ parameters.runSemgrep }}
               tflintFailOnIssues: ${{ parameters.tflintFailOnIssues }}
               trivyFailOnIssues: ${{ parameters.trivyFailOnIssues }}
               trivySeverity: '${{ parameters.trivySeverity }}'
@@ -95,5 +108,8 @@ stages:
               checkovAdditionalOptions: '${{ parameters.checkovAdditionalOptions }}'
               gitleaksFailOnIssues: ${{ parameters.gitleaksFailOnIssues }}
               gitleaksAdditionalOptions: '${{ parameters.gitleaksAdditionalOptions }}'
+              semgrepConfig: '${{ parameters.semgrepConfig }}'
+              semgrepFailOnIssues: ${{ parameters.semgrepFailOnIssues }}
+              semgrepSeverity: '${{ parameters.semgrepSeverity }}'
               publishScanReports: ${{ parameters.publishScanReports }}
               artifactPrefix: '${{ parameters.artifactPrefix }}'

@@ -35,6 +35,7 @@ Toggle each scanner independently. If all four toggles are `false`, the scan sta
 | **Trivy** | `runTrivy` (`true`) | `trivyFailOnIssues` (`false`) | `trivySeverity` (`HIGH,CRITICAL`) |
 | **Checkov** | `runCheckov` (`false`) | `checkovFailOnIssues` (`false`) | `checkovFramework` (`terraform`), `checkovSkipChecks`, `checkovChecks`, `checkovAdditionalOptions` |
 | **Gitleaks** | `runGitleaks` (`false`) | `gitleaksFailOnIssues` (`false`) | `gitleaksAdditionalOptions` |
+| **Semgrep (SAST)** | `runSemgrep` (`false`) | `semgrepFailOnIssues` (`false`) | `semgrepConfig` (`p/terraform`), `semgrepSeverity` |
 
 ---
 
