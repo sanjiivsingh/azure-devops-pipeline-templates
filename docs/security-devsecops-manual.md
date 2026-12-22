@@ -1,6 +1,8 @@
 # 4. OWASP DevSecOps Security Manual (SAST, SCA, SBOM, IaC, Secrets, DAST)
 
-This repository implements open-source security tooling aligned with **OWASP DevSecOps Guidelines** across both **Infrastructure (`infrastructure/`)** and **Application (`application/`)** pipelines. Every scanner is **opt-in / toggleable** via boolean parameters.
+This repository implements open-source security tooling aligned with **OWASP DevSecOps Guidelines** across both **Infrastructure (`infrastructure/`)** and **Application (`application/`)** pipelines. Every scanner is **opt-in / toggleable** via boolean parameters—pick one, many, or none.
+
+> For a brief explanation of **what** each tool does and **why** to choose it, see [5. Security Tools: Know-Hows & Whys](security-tools-guide.md).
 
 ---
 

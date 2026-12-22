@@ -11,8 +11,9 @@ An enterprise-grade, modular Azure DevOps YAML template repository for **Infrast
 | [1. Getting Started & Day-1 Setup](docs/getting-started.md) | Extensions, Service Connections, Entra ID RBAC, Variable Groups, Self-Hosted Agents, Branch Policies |
 | [2. Terraform Pipeline Manual](docs/terraform-manual.md) | `scan`, `plan`, `manual-approval`, `apply`, `deploy-environments`, Security Scanners, Backend Auth |
 | [3. Application CI/CD Manual](docs/application-manual.md) | `.NET`/`Node.js`/`Python`/`custom` CI, Docker, Web App / AKS / VM SSH CD, Multi-Env Promotion |
-| [4. OWASP DevSecOps Security Manual](docs/security-devsecops-manual.md) | SAST (Semgrep), SCA (OWASP Dependency-Check), SBOM (Syft), IaC, Secrets, DAST (OWASP ZAP) |
-| [5. Troubleshooting & FAQ](docs/troubleshooting-and-faq.md) | `ManualValidation@1` (`pool: server`), compile-time vs runtime variables, stale plans, permissions |
+| [4. OWASP DevSecOps Security Manual](docs/security-devsecops-manual.md) | SAST (Semgrep, SonarQube), SCA (Dependency-Check, Grype), SBOM (Syft), IaC, Secrets (Gitleaks, TruffleHog), DAST (OWASP ZAP) |
+| [5. Security Tools: Know-Hows & Whys](docs/security-tools-guide.md) | What each open-source security tool does, why to choose it, and how to toggle it |
+| [6. Troubleshooting & FAQ](docs/troubleshooting-and-faq.md) | `ManualValidation@1` (`pool: server`), compile-time vs runtime variables, stale plans, permissions |
 | [Examples Catalog](examples/README.md) | Copy-paste-ready PR Validation, CI, and CD pipelines using `variables:` & Variable Groups |
 
 ---
