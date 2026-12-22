@@ -1,11 +1,14 @@
-# Application PR Validation Pipeline (Lint + Unit Tests + Security Scan, No Publish/Push)
-# Copy this file to your application repo and update the variables below.
+# Application PR Validation Pipeline (GitFlow: feature/* -> develop, release/*, hotfix/* -> main)
+# Runs lint, unit tests, and OWASP security scans without publishing artifacts or pushing images.
 
 trigger: none
 
 pr:
   branches:
     include:
+      - develop
+      - release/*
+      - hotfix/*
       - main
 
 variables:
@@ -32,7 +35,7 @@ stages:
   - template: application/stages/ci.yml@pipelineTemplates
     parameters:
       stageName: 'PR_BuildAndScan'
-      stageDisplayName: 'PR Build, Test & Security Scan'
+      stageDisplayName: 'GitFlow PR Build, Test & Security Scan'
       language: 'node' # Options: dotnet | node | python | custom
       runtimeVersion: '$(runtimeVersion)'
       workingDirectory: '$(appWorkingDirectory)'
@@ -41,6 +44,7 @@ stages:
       runSecurityScan: true
       runTrivy: true
       runGitleaks: true
+      runSemgrep: true
       trivyFailOnIssues: true
       gitleaksFailOnIssues: true
       publishArtifact: false

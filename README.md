@@ -64,12 +64,13 @@ resources:
 
 | Workload | Pipeline Type | Copy From |
 |---|---|---|
-| **Terraform Infra** | PR Validation (Scan + Plan only) | [`examples/infra/pr-validation/azure-pipelines.yml`](examples/infra/pr-validation/azure-pipelines.yml) |
-| **Terraform Infra** | CI/CD (`Scan → Dev → Staging → Approval → Prod`) | [`examples/infra/ci-cd/azure-pipelines.yml`](examples/infra/ci-cd/azure-pipelines.yml) |
+| **Terraform Infra (Trunk-Based)** | PR Validation (`PR → main`) | [`examples/infra/pr-validation/azure-pipelines.yml`](examples/infra/pr-validation/azure-pipelines.yml) |
+| **Terraform Infra (Trunk-Based)** | CI/CD (`main`: `Scan → Dev → Staging → Approval → Prod`) | [`examples/infra/trunk-ci-cd/azure-pipelines.yml`](examples/infra/trunk-ci-cd/azure-pipelines.yml) |
 | **Terraform Infra** | On-Demand Single-Env CD Release | [`examples/infra/cd-release/azure-pipelines.yml`](examples/infra/cd-release/azure-pipelines.yml) |
-| **Application** | PR Validation (Lint + Test + Trivy/Gitleaks) | [`examples/app/pr-validation/azure-pipelines.yml`](examples/app/pr-validation/azure-pipelines.yml) |
-| **Application** | CI (Build + Test + Scan + Artifact/Docker) | [`examples/app/ci/azure-pipelines.yml`](examples/app/ci/azure-pipelines.yml) |
-| **Application** | CD (`Web App` / `VM SSH` / `AKS` + Prod Approval) | [`examples/app/cd/azure-pipelines.yml`](examples/app/cd/azure-pipelines.yml) |
+| **Application (GitFlow)** | PR Validation (`develop`, `release/*`, `hotfix/*`, `main`) | [`examples/app/pr-validation/azure-pipelines.yml`](examples/app/pr-validation/azure-pipelines.yml) |
+| **Application (GitFlow)** | CI (Build + Test + Scan + Artifact/Docker) | [`examples/app/ci/azure-pipelines.yml`](examples/app/ci/azure-pipelines.yml) |
+| **Application (GitFlow)** | CD (`develop`→Dev, `release/*`→Staging VM/ZAP, `main`→Prod) | [`examples/app/cd/azure-pipelines.yml`](examples/app/cd/azure-pipelines.yml) |
+| **Application (GitFlow)** | Combined Single-File CI + CD | [`examples/app/gitflow-ci-cd/azure-pipelines.yml`](examples/app/gitflow-ci-cd/azure-pipelines.yml) |
 
 > Need queue-time UI checkboxes, custom job layouts, or step-level control? See [`examples/queue-time-parameters/`](examples/queue-time-parameters/README.md), [`examples/job-templates/`](examples/job-templates/README.md), and [`examples/task-templates/`](examples/task-templates/README.md).
 

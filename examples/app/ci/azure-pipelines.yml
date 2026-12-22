@@ -1,10 +1,15 @@
-# Application CI Pipeline (Build -> Test -> Security Scan -> Publish Artifact / Container)
-# Copy this file to your application repo and update the variables (or Variable Group).
+# Application GitFlow CI Pipeline (develop, release/*, hotfix/*, main)
+# Builds, tests, runs OWASP security scans, and publishes artifacts / container images.
 
 trigger:
   branches:
     include:
+      - develop
+      - release/*
+      - hotfix/*
       - main
+
+pr: none
 
 variables:
   # - group: vg-app-ci
@@ -39,7 +44,7 @@ stages:
   - template: application/stages/ci.yml@pipelineTemplates
     parameters:
       stageName: 'CI'
-      stageDisplayName: 'Build, Test, Scan & Publish'
+      stageDisplayName: 'GitFlow CI: Build, Test, Scan & Publish'
       language: 'node' # Options: dotnet | node | python | custom
       runtimeVersion: '$(runtimeVersion)'
       workingDirectory: '$(appWorkingDirectory)'
@@ -48,13 +53,17 @@ stages:
       runSecurityScan: true
       runTrivy: true
       runGitleaks: true
+      runSemgrep: true
+      runDependencyCheck: false
+      runSbom: false
       trivyFailOnIssues: true
       gitleaksFailOnIssues: true
       publishArtifact: true
       artifactTargetPath: '$(artifactTargetPath)'
       artifactName: '$(artifactName)'
-      buildContainer: false # Set true to also build & push Docker image
+      buildContainer: false
       containerRegistry: '$(containerRegistryServiceConnection)'
       imageRepository: '$(imageRepository)'
       imageTags: '$(Build.BuildId)'
+      scanImage: true
       pushImage: true

@@ -1,23 +1,26 @@
 # Pipeline Examples (`examples/`)
 
-Ready-to-use, copy-pasteable Azure DevOps pipelines driven by **`variables:`** and **Variable Groups (`- group: vg-...`)** for both **Infrastructure (Terraform)** and **Application CI/CD**.
+Ready-to-use, copy-pasteable Azure DevOps pipelines driven by **`variables:`** and **Variable Groups (`- group: vg-...`)**, organized by branching strategy:
 
-## Infrastructure (`examples/infra/`)
+- **Infrastructure (`examples/infra/`) — Trunk-Based Development (`main`)**
+- **Application (`examples/app/`) — GitFlow (`develop`, `release/*`, `hotfix/*`, `main`)**
 
-| Example | Purpose | When to Use |
+## Infrastructure — Trunk-Based (`examples/infra/`)
+
+| Example | Trigger / Branch | Purpose |
 |---|---|---|
-| [`infra/pr-validation/`](infra/pr-validation/README.md) | PR Validation (Scan + Plan only) | Branch policy on `main`—never runs `apply`. |
-| [`infra/ci-cd/`](infra/ci-cd/README.md) | Full Promotion (`Scan → Dev → Staging → Approval → Prod`) | Automated trunk-based Terraform promotion. |
-| [`infra/cd-release/`](infra/cd-release/README.md) | On-Demand Environment Release | Manual/scheduled release for a single selected environment (`dev`, `staging`, `prod`). |
+| [`infra/pr-validation/`](infra/pr-validation/README.md) | PR → `main` | Scan + Plan only (never runs `apply`). |
+| [`infra/trunk-ci-cd/`](infra/trunk-ci-cd/README.md) | Merge → `main` | Full trunk promotion (`Scan → Dev → Staging → Approval → Prod`). |
+| [`infra/cd-release/`](infra/cd-release/README.md) | Manual (`trigger: none`) | On-demand single-environment release (`dev`, `staging`, or `prod`). |
 
-## Application (`examples/app/`)
+## Application — GitFlow (`examples/app/`)
 
-| Example | Purpose | When to Use |
+| Example | Trigger / Branch | Purpose |
 |---|---|---|
-| [`app/pr-validation/`](app/pr-validation/README.md) | PR Validation (Lint + Tests + Trivy/Gitleaks) | Fast PR feedback without publishing artifacts or pushing images. |
-| [`app/ci/`](app/ci/README.md) | Continuous Integration (Build + Scan + Publish/Push) | Builds and publishes artifacts or Docker images on `main`. |
-| [`app/cd/`](app/cd/README.md) | Continuous Deployment (`Web App` / `VM SSH` / `AKS`) | Multi-environment deployment with `ManualValidation@1` before `prod`. |
-| [`app/ci-cd/`](app/ci-cd/README.md) | Combined CI + CD in one file | Single-file application CI/CD (`Build → Dev → Staging VM SSH → Approval → Prod`). |
+| [`app/pr-validation/`](app/pr-validation/README.md) | PR → `develop`, `release/*`, `hotfix/*`, `main` | Lint + Unit Tests + SAST/Secret scans (no publish/push). |
+| [`app/ci/`](app/ci/README.md) | Push → `develop`, `release/*`, `hotfix/*`, `main` | Build + Test + Security Scan + Publish Artifact / Docker Push. |
+| [`app/cd/`](app/cd/README.md) | Pipeline completion / release | `develop` → Dev, `release/*` → Staging VM (SSH + ZAP DAST), `main` → Approval → Prod. |
+| [`app/gitflow-ci-cd/`](app/gitflow-ci-cd/README.md) | Push → `develop`, `release/*`, `hotfix/*`, `main` | Combined single-file GitFlow CI + branch-routed CD pipeline. |
 
 ## Advanced / Custom Composition Examples
 

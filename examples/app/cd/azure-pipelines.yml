@@ -1,5 +1,8 @@
-# Application CD Pipeline (Dev -> Staging VM via SSH -> Manual Approval -> Prod)
-# Consumes artifacts from the CI pipeline or runs standalone; driven by variables / Variable Groups.
+# Application GitFlow CD Pipeline
+# Branch-to-environment mapping:
+#   - develop   -> Deploy_dev (Azure Web App)
+#   - release/* -> Deploy_staging (VM over SSH + OWASP ZAP DAST)
+#   - main      -> Approval_prod -> Deploy_prod (Azure Web App)
 
 trigger: none
 
@@ -10,13 +13,15 @@ resources:
       name: PlatformEngineering/azure-devops-pipeline-templates
       ref: refs/heads/main
 
-  # Optional: trigger automatically when the Application CI pipeline completes
+  # Triggered automatically when GitFlow CI completes on develop, release/*, or main
   # pipelines:
   #   - pipeline: appCI
-  #     source: 'Application-CI'
+  #     source: 'Application-GitFlow-CI'
   #     trigger:
   #       branches:
   #         include:
+  #           - develop
+  #           - release/*
   #           - main
 
 variables:
@@ -36,6 +41,8 @@ variables:
     value: '/var/www/workload-app'
   - name: stgVmRestartCommand
     value: 'sudo systemctl restart workload-app'
+  - name: stgAppUrl
+    value: 'https://stg-workload.example.com'
   - name: prodAzureSubscription
     value: 'sc-azure-workload-prod'
   - name: prodWebAppName
@@ -47,41 +54,61 @@ pool:
   name: $(agentPoolName)
 
 stages:
-  - template: application/stages/deploy-environments.yml@pipelineTemplates
+  # 1. develop branch -> Dev
+  - template: application/stages/cd.yml@pipelineTemplates
     parameters:
+      stageName: 'Deploy_dev'
+      stageDisplayName: 'Deploy Dev (develop branch)'
+      dependsOn: []
+      condition: "and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))"
+      environment: 'dev'
+      deployTarget: 'webapp'
       artifactName: '$(artifactName)'
-      environments:
-        - name: 'dev'
-          adoEnvironment: 'dev'
-          dependsOn: []
-          deployTarget: 'webapp'
-          azureSubscription: '$(devAzureSubscription)'
-          appName: '$(devWebAppName)'
-          packagePath: '$(Pipeline.Workspace)/$(artifactName)'
-          approvalRequired: false
+      azureSubscription: '$(devAzureSubscription)'
+      appName: '$(devWebAppName)'
+      packagePath: '$(Pipeline.Workspace)/$(artifactName)'
 
-        - name: 'staging_vm'
-          adoEnvironment: 'staging'
-          dependsOn:
-            - Deploy_dev
-          deployTarget: 'vm'
-          sshEndpoint: '$(stgSshEndpoint)'
-          sshCopyFiles: true
-          sshSourceFolder: '$(Pipeline.Workspace)/$(artifactName)'
-          sshTargetFolder: '$(stgVmTargetFolder)'
-          sshRunRemoteCommand: true
-          sshInlineScript: '$(stgVmRestartCommand)'
-          approvalRequired: false
+  # 2. release/* branch -> Staging VM + DAST
+  - template: application/stages/cd.yml@pipelineTemplates
+    parameters:
+      stageName: 'Deploy_staging'
+      stageDisplayName: 'Deploy Staging VM (release/* branch)'
+      dependsOn: []
+      condition: "and(succeeded(), startsWith(variables['Build.SourceBranch'], 'refs/heads/release/'))"
+      environment: 'staging'
+      deployTarget: 'vm'
+      artifactName: '$(artifactName)'
+      sshEndpoint: '$(stgSshEndpoint)'
+      sshCopyFiles: true
+      sshSourceFolder: '$(Pipeline.Workspace)/$(artifactName)'
+      sshTargetFolder: '$(stgVmTargetFolder)'
+      sshRunRemoteCommand: true
+      sshInlineScript: '$(stgVmRestartCommand)'
+      runZapDast: true
+      zapTargetUrl: '$(stgAppUrl)'
+      zapScanType: 'baseline'
 
-        - name: 'prod'
-          adoEnvironment: 'prod'
-          dependsOn:
-            - Deploy_staging_vm
-          deployTarget: 'webapp'
-          azureSubscription: '$(prodAzureSubscription)'
-          appName: '$(prodWebAppName)'
-          packagePath: '$(Pipeline.Workspace)/$(artifactName)'
-          approvalRequired: true
-          notifyUsers: '$(prodApprovers)'
-          approvers: '$(prodApprovers)'
-          approvalInstructions: 'Verify Dev and Staging VM deployments before approving Prod.'
+  # 3. main branch -> Manual Approval -> Prod
+  - template: common/stages/manual-approval.yml@pipelineTemplates
+    parameters:
+      stageName: 'Approval_prod'
+      stageDisplayName: 'Approve Production (main branch)'
+      dependsOn: []
+      condition: "and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))"
+      notifyUsers: '$(prodApprovers)'
+      approvers: '$(prodApprovers)'
+      instructions: 'Approve GitFlow release on main for Production deployment.'
+
+  - template: application/stages/cd.yml@pipelineTemplates
+    parameters:
+      stageName: 'Deploy_prod'
+      stageDisplayName: 'Deploy Production (main branch)'
+      dependsOn:
+        - Approval_prod
+      condition: "and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))"
+      environment: 'prod'
+      deployTarget: 'webapp'
+      artifactName: '$(artifactName)'
+      azureSubscription: '$(prodAzureSubscription)'
+      appName: '$(prodWebAppName)'
+      packagePath: '$(Pipeline.Workspace)/$(artifactName)'
