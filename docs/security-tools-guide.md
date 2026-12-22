@@ -1,6 +1,27 @@
-# Security Tools: Know-Hows, Whys & Quick Reference
+# Security Tools: Terminology, Know-Hows & Whys
 
-A concise guide explaining **what** each open-source security tool in this repository does, **why** you would choose it, and **how** to enable it in your pipelines.
+A concise guide explaining common **DevSecOps terminology**, **what** each open-source security tool in this repository does, **why** you would choose it, and **how** to enable it in your pipelines.
+
+---
+
+## 0. Key Security & Quality Terminology
+
+| Term | Plain-English Meaning | Example | Caught By |
+|---|---|---|---|
+| **Vulnerability** | A security flaw in code or a third-party library that an attacker can exploit (often tracked as a **CVE**). | SQL injection, outdated `lodash` or `log4j` package | Semgrep, SonarQube, Trivy, Dependency-Check, Grype, OWASP ZAP |
+| **Misconfiguration** | An insecure cloud or infrastructure setting rather than a code bug. | Publicly open Azure Storage Account, unencrypted disk, `0.0.0.0/0` NSG rule | Trivy, Checkov |
+| **Code Smell** | Code that works today but is hard to read, maintain, or extend (technical debt—not necessarily a security bug). | Duplicated logic, overly complex functions, unused variables | SonarQube |
+| **Bug (Static Analysis)** | A coding mistake that is likely to cause wrong behavior or a runtime crash. | Null pointer dereference, unclosed file/DB connection | SonarQube, Semgrep |
+| **Linting** | Automated style, syntax, and best-practice checking for code or IaC. | Invalid Azure VM size in `.tf`, inconsistent formatting, unused imports | `terraform fmt`, TFLint, ESLint/Ruff |
+| **Secret / Credential Leak** | Passwords, API keys, SAS tokens, or private keys hardcoded in source files. | `AZURE_CLIENT_SECRET="..."` committed in `.tfvars` or `.env` | Gitleaks, TruffleHog |
+| **SAST** *(Static Application Security Testing)* | "White-box" scanning of source code **without running it**. | Detecting XSS or hardcoded crypto keys in `.cs` / `.js` / `.py` | Semgrep, SonarQube |
+| **SCA** *(Software Composition Analysis)* | Scanning third-party packages/dependencies for known CVEs and license risks. | Checking `package-lock.json`, `requirements.txt`, or `.csproj` | OWASP Dependency-Check, Grype, Trivy |
+| **DAST** *(Dynamic Application Security Testing)* | "Black-box" testing of a **live running application** over HTTP/HTTPS. | Missing security headers, CORS misconfigs, active auth/injection flaws | OWASP ZAP |
+| **SBOM** *(Software Bill of Materials)* | A machine-readable inventory (CycloneDX / SPDX) of every library inside your app or container. | Knowing immediately which deployed apps contain a newly announced zero-day | Syft |
+| **CVSS** *(Common Vulnerability Scoring System)* | A 0–10 severity score for vulnerabilities (`7.0+` = High, `9.0+` = Critical). | Blocking builds when `failOnCvss: '7'` | OWASP Dependency-Check |
+| **Quality Gate** | A pass/fail policy check (e.g., "0 Critical vulnerabilities and >80% test coverage") before merge or release. | Blocking PR merge or Prod deploy on failed gate | SonarQube |
+| **False Positive vs. Verified Finding** | A **false positive** is a harmless pattern flagged by mistake; a **verified finding** is confirmed exploitable/live. | TruffleHog testing if a found API key is still active | TruffleHog (`--only-verified`) |
+| **Shift-Left Security** | Running security checks early (PR / CI) rather than waiting until production or post-release audits. | Blocking insecure Terraform in PR Validation before `apply` | PR Validation pipelines |
 
 ---
 
