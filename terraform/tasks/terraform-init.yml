@@ -12,6 +12,12 @@ parameters:
     type: string
   - name: backendKey
     type: string
+  - name: backendAzureRmUseEntraIdForAuthentication
+    type: boolean
+    default: false
+  - name: additionalInitOptions
+    type: string
+    default: ''
 
 steps:
   - task: TerraformTask@5
@@ -25,3 +31,6 @@ steps:
       backendAzureRmStorageAccountName: '${{ parameters.backendStorageAccountName }}'
       backendAzureRmContainerName: '${{ parameters.backendContainerName }}'
       backendAzureRmKey: '${{ parameters.backendKey }}'
+      backendAzureRmUseEntraIdForAuthentication: ${{ parameters.backendAzureRmUseEntraIdForAuthentication }}
+      ${{ if ne(parameters.additionalInitOptions, '') }}:
+        commandOptions: '${{ parameters.additionalInitOptions }}'

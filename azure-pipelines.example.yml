@@ -1,36 +1,54 @@
 trigger: none
 
 pool:
-  name: Default
+  name: azdo-selfhosted-linux
 
 stages:
   - template: terraform/stages/scan.yml
     parameters:
       workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+      runTflint: true
+      runTrivy: true
+      runCheckov: true
+      runGitleaks: true
       tflintFailOnIssues: false
       trivyFailOnIssues: false
+      checkovFailOnIssues: false
+      gitleaksFailOnIssues: false
 
   - template: terraform/stages/plan.yml
     parameters:
       terraformVersion: '1.9.8'
       workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
-      serviceConnection: 'NovemberSP'
-      backendServiceConnection: 'NovemberSP'
-      backendResourceGroupName: 'rgforstate'
-      backendStorageAccountName: 'astorageforstate'
-      backendContainerName: 'acontainerforstate'
-      backendKey: 'dev.terraform.tfstate'
+      serviceConnection: 'sc-azure-workload-dev'
+      backendServiceConnection: 'sc-azure-tfstate-shared'
+      backendResourceGroupName: 'rg-tfstate-shared-eus-001'
+      backendStorageAccountName: 'sttfstatesharedeus001'
+      backendContainerName: 'tfstate'
+      backendKey: 'workload-dev.terraform.tfstate'
+      backendAzureRmUseEntraIdForAuthentication: false
       planArtifactName: 'terraform-plan-dev'
+
+  - template: terraform/stages/manual-approval.yml
+    parameters:
+      stageName: 'Approval'
+      dependsOn:
+        - Plan
+      notifyUsers: 'platform-team@example.com'
+      instructions: 'Please review the Terraform Plan artifact before approving Apply.'
 
   - template: terraform/stages/apply.yml
     parameters:
+      dependsOn:
+        - Approval
       terraformVersion: '1.9.8'
       workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
-      serviceConnection: 'NovemberSP'
-      backendServiceConnection: 'NovemberSP'
-      backendResourceGroupName: 'rgforstate'
-      backendStorageAccountName: 'astorageforstate'
-      backendContainerName: 'acontainerforstate'
-      backendKey: 'dev.terraform.tfstate'
+      serviceConnection: 'sc-azure-workload-dev'
+      backendServiceConnection: 'sc-azure-tfstate-shared'
+      backendResourceGroupName: 'rg-tfstate-shared-eus-001'
+      backendStorageAccountName: 'sttfstatesharedeus001'
+      backendContainerName: 'tfstate'
+      backendKey: 'workload-dev.terraform.tfstate'
+      backendAzureRmUseEntraIdForAuthentication: false
       planArtifactName: 'terraform-plan-dev'
       environment: 'dev'

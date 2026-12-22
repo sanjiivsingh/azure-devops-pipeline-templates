@@ -1,0 +1,37 @@
+parameters:
+  - name: containerRegistry
+    type: string
+  - name: repository
+    type: string
+  - name: dockerfile
+    type: string
+    default: '$(Build.SourcesDirectory)/Dockerfile'
+  - name: buildContext
+    type: string
+    default: '$(Build.SourcesDirectory)'
+  - name: tags
+    type: string
+    default: '$(Build.BuildId)'
+  - name: pushImage
+    type: boolean
+    default: true
+
+steps:
+  - task: Docker@2
+    displayName: 'Docker Build'
+    inputs:
+      command: 'build'
+      containerRegistry: '${{ parameters.containerRegistry }}'
+      repository: '${{ parameters.repository }}'
+      dockerfile: '${{ parameters.dockerfile }}'
+      buildContext: '${{ parameters.buildContext }}'
+      tags: '${{ parameters.tags }}'
+
+  - ${{ if eq(parameters.pushImage, true) }}:
+      - task: Docker@2
+        displayName: 'Docker Push'
+        inputs:
+          command: 'push'
+          containerRegistry: '${{ parameters.containerRegistry }}'
+          repository: '${{ parameters.repository }}'
+          tags: '${{ parameters.tags }}'

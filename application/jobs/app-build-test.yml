@@ -1,0 +1,119 @@
+parameters:
+  - name: jobName
+    type: string
+    default: 'AppBuildAndTest'
+  - name: dependsOn
+    type: object
+    default: []
+  - name: pool
+    type: object
+    default: {}
+  - name: language
+    type: string
+    default: 'node'
+    values:
+      - dotnet
+      - node
+      - python
+      - custom
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: runtimeVersion
+    type: string
+    default: ''
+  - name: customBuildCommand
+    type: string
+    default: ''
+  - name: runTests
+    type: boolean
+    default: true
+  - name: runLint
+    type: boolean
+    default: true
+  - name: runSecurityScan
+    type: boolean
+    default: true
+  - name: runTrivy
+    type: boolean
+    default: true
+  - name: runGitleaks
+    type: boolean
+    default: true
+  - name: trivyFailOnIssues
+    type: boolean
+    default: false
+  - name: gitleaksFailOnIssues
+    type: boolean
+    default: false
+  - name: publishArtifact
+    type: boolean
+    default: true
+  - name: artifactTargetPath
+    type: string
+    default: '$(Build.ArtifactStagingDirectory)/app'
+  - name: artifactName
+    type: string
+    default: 'app-artifact'
+
+jobs:
+  - job: '${{ parameters.jobName }}'
+    displayName: 'Build, Test, and Scan Application'
+    dependsOn: ${{ parameters.dependsOn }}
+    ${{ if ne(length(parameters.pool), 0) }}:
+      pool: ${{ parameters.pool }}
+    steps:
+      - checkout: self
+
+      - ${{ if eq(parameters.language, 'dotnet') }}:
+          - template: ../tasks/build-dotnet.yml
+            parameters:
+              dotnetVersion: '${{ coalesce(parameters.runtimeVersion, ''8.0.x'') }}'
+              runTests: ${{ parameters.runTests }}
+              outputPath: '${{ parameters.artifactTargetPath }}'
+
+      - ${{ if eq(parameters.language, 'node') }}:
+          - template: ../tasks/build-node.yml
+            parameters:
+              nodeVersion: '${{ coalesce(parameters.runtimeVersion, ''20.x'') }}'
+              workingDirectory: '${{ parameters.workingDirectory }}'
+              runLint: ${{ parameters.runLint }}
+              runTests: ${{ parameters.runTests }}
+
+      - ${{ if eq(parameters.language, 'python') }}:
+          - template: ../tasks/build-python.yml
+            parameters:
+              pythonVersion: '${{ coalesce(parameters.runtimeVersion, ''3.12'') }}'
+              workingDirectory: '${{ parameters.workingDirectory }}'
+              runLint: ${{ parameters.runLint }}
+              runTests: ${{ parameters.runTests }}
+
+      - ${{ if and(eq(parameters.language, 'custom'), ne(parameters.customBuildCommand, '')) }}:
+          - bash: |
+              set -euo pipefail
+              ${{ parameters.customBuildCommand }}
+            displayName: 'Run Custom Build'
+            workingDirectory: '${{ parameters.workingDirectory }}'
+
+      - ${{ if eq(parameters.runSecurityScan, true) }}:
+          - template: ../tasks/security-scan.yml
+            parameters:
+              workingDirectory: '${{ parameters.workingDirectory }}'
+              runTrivy: ${{ parameters.runTrivy }}
+              trivyFailOnIssues: ${{ parameters.trivyFailOnIssues }}
+              runGitleaks: ${{ parameters.runGitleaks }}
+              gitleaksFailOnIssues: ${{ parameters.gitleaksFailOnIssues }}
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish Application Security Reports'
+            condition: always()
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/app-security'
+              artifact: 'app-security-reports'
+              publishLocation: 'pipeline'
+
+      - ${{ if eq(parameters.publishArtifact, true) }}:
+          - template: ../tasks/publish-artifact.yml
+            parameters:
+              targetPath: '${{ parameters.artifactTargetPath }}'
+              artifactName: '${{ parameters.artifactName }}'

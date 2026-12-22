@@ -1,0 +1,30 @@
+parameters:
+  - name: notifyUsers
+    type: string
+    default: ''
+  - name: approvers
+    type: string
+    default: ''
+  - name: allowApproversToApproveTheirOwnRuns
+    type: boolean
+    default: false
+  - name: instructions
+    type: string
+    default: 'Please review the Terraform Plan artifact and scan reports before approving the Apply stage.'
+  - name: onTimeout
+    type: string
+    default: 'reject'
+    values:
+      - reject
+      - resume
+
+steps:
+  - task: ManualValidation@1
+    displayName: 'Manual Approval'
+    inputs:
+      notifyUsers: '${{ parameters.notifyUsers }}'
+      ${{ if ne(parameters.approvers, '') }}:
+        approvers: '${{ parameters.approvers }}'
+      allowApproversToApproveTheirOwnRuns: ${{ parameters.allowApproversToApproveTheirOwnRuns }}
+      instructions: '${{ parameters.instructions }}'
+      onTimeout: '${{ parameters.onTimeout }}'

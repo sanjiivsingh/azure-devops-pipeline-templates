@@ -1,42 +1,133 @@
 parameters:
+  - name: jobName
+    type: string
+    default: 'TerraformScan'
+  - name: pool
+    type: object
+    default: {}
   - name: workingDirectory
     type: string
     default: '$(System.DefaultWorkingDirectory)'
+  - name: runTflint
+    type: boolean
+    default: true
+  - name: runTrivy
+    type: boolean
+    default: true
+  - name: runCheckov
+    type: boolean
+    default: false
+  - name: runGitleaks
+    type: boolean
+    default: false
   - name: tflintFailOnIssues
     type: boolean
     default: false
   - name: trivyFailOnIssues
     type: boolean
     default: false
+  - name: trivySeverity
+    type: string
+    default: 'HIGH,CRITICAL'
+  - name: checkovFailOnIssues
+    type: boolean
+    default: false
+  - name: checkovFramework
+    type: string
+    default: 'terraform'
+  - name: checkovSkipChecks
+    type: string
+    default: ''
+  - name: checkovChecks
+    type: string
+    default: ''
+  - name: checkovAdditionalOptions
+    type: string
+    default: ''
+  - name: gitleaksFailOnIssues
+    type: boolean
+    default: false
+  - name: gitleaksAdditionalOptions
+    type: string
+    default: ''
+  - name: publishScanReports
+    type: boolean
+    default: true
+  - name: artifactPrefix
+    type: string
+    default: ''
 
 jobs:
-  - job: TerraformScan
-    displayName: 'Terraform Lint and Security Scan'
-    steps:
-      - checkout: self
+  - ${{ if or(eq(parameters.runTflint, true), eq(parameters.runTrivy, true), eq(parameters.runCheckov, true), eq(parameters.runGitleaks, true)) }}:
+      - job: '${{ parameters.jobName }}'
+        displayName: 'Terraform Lint and Security Scan'
+        ${{ if ne(length(parameters.pool), 0) }}:
+          pool: ${{ parameters.pool }}
+        steps:
+          - checkout: self
 
-      - template: ../tasks/terraform-tflint.yml
-        parameters:
-          workingDirectory: '${{ parameters.workingDirectory }}'
-          failOnIssues: ${{ parameters.tflintFailOnIssues }}
+          - ${{ if eq(parameters.runTflint, true) }}:
+              - template: ../tasks/terraform-tflint.yml
+                parameters:
+                  workingDirectory: '${{ parameters.workingDirectory }}'
+                  failOnIssues: ${{ parameters.tflintFailOnIssues }}
 
-      - task: PublishPipelineArtifact@1
-        displayName: 'Publish TFLint Report'
-        condition: always()
-        inputs:
-          targetPath: '$(Build.ArtifactStagingDirectory)/tflint'
-          artifact: 'tflint-report'
-          publishLocation: 'pipeline'
+              - ${{ if eq(parameters.publishScanReports, true) }}:
+                  - task: PublishPipelineArtifact@1
+                    displayName: 'Publish TFLint Report'
+                    condition: always()
+                    inputs:
+                      targetPath: '$(Build.ArtifactStagingDirectory)/tflint'
+                      artifact: '${{ parameters.artifactPrefix }}tflint-report'
+                      publishLocation: 'pipeline'
 
-      - template: ../tasks/terraform-trivy.yml
-        parameters:
-          workingDirectory: '${{ parameters.workingDirectory }}'
-          failOnIssues: ${{ parameters.trivyFailOnIssues }}
+          - ${{ if eq(parameters.runTrivy, true) }}:
+              - template: ../tasks/terraform-trivy.yml
+                parameters:
+                  workingDirectory: '${{ parameters.workingDirectory }}'
+                  failOnIssues: ${{ parameters.trivyFailOnIssues }}
+                  severity: '${{ parameters.trivySeverity }}'
 
-      - task: PublishPipelineArtifact@1
-        displayName: 'Publish Trivy Report'
-        condition: always()
-        inputs:
-          targetPath: '$(Build.ArtifactStagingDirectory)/trivy'
-          artifact: 'trivy-report'
-          publishLocation: 'pipeline'
+              - ${{ if eq(parameters.publishScanReports, true) }}:
+                  - task: PublishPipelineArtifact@1
+                    displayName: 'Publish Trivy Report'
+                    condition: always()
+                    inputs:
+                      targetPath: '$(Build.ArtifactStagingDirectory)/trivy'
+                      artifact: '${{ parameters.artifactPrefix }}trivy-report'
+                      publishLocation: 'pipeline'
+
+          - ${{ if eq(parameters.runCheckov, true) }}:
+              - template: ../tasks/terraform-checkov.yml
+                parameters:
+                  workingDirectory: '${{ parameters.workingDirectory }}'
+                  failOnIssues: ${{ parameters.checkovFailOnIssues }}
+                  framework: '${{ parameters.checkovFramework }}'
+                  skipChecks: '${{ parameters.checkovSkipChecks }}'
+                  checks: '${{ parameters.checkovChecks }}'
+                  additionalOptions: '${{ parameters.checkovAdditionalOptions }}'
+
+              - ${{ if eq(parameters.publishScanReports, true) }}:
+                  - task: PublishPipelineArtifact@1
+                    displayName: 'Publish Checkov Report'
+                    condition: always()
+                    inputs:
+                      targetPath: '$(Build.ArtifactStagingDirectory)/checkov'
+                      artifact: '${{ parameters.artifactPrefix }}checkov-report'
+                      publishLocation: 'pipeline'
+
+          - ${{ if eq(parameters.runGitleaks, true) }}:
+              - template: ../tasks/terraform-gitleaks.yml
+                parameters:
+                  workingDirectory: '${{ parameters.workingDirectory }}'
+                  failOnIssues: ${{ parameters.gitleaksFailOnIssues }}
+                  additionalOptions: '${{ parameters.gitleaksAdditionalOptions }}'
+
+              - ${{ if eq(parameters.publishScanReports, true) }}:
+                  - task: PublishPipelineArtifact@1
+                    displayName: 'Publish Gitleaks Report'
+                    condition: always()
+                    inputs:
+                      targetPath: '$(Build.ArtifactStagingDirectory)/gitleaks'
+                      artifact: '${{ parameters.artifactPrefix }}gitleaks-report'
+                      publishLocation: 'pipeline'

@@ -1,0 +1,50 @@
+parameters:
+  - name: jobName
+    type: string
+    default: 'ManualApproval'
+  - name: displayName
+    type: string
+    default: 'Manual Approval Gate'
+  - name: dependsOn
+    type: object
+    default: []
+  - name: condition
+    type: string
+    default: 'succeeded()'
+  - name: timeoutInMinutes
+    type: number
+    default: 1440
+  - name: notifyUsers
+    type: string
+    default: ''
+  - name: approvers
+    type: string
+    default: ''
+  - name: allowApproversToApproveTheirOwnRuns
+    type: boolean
+    default: false
+  - name: instructions
+    type: string
+    default: 'Please review the Terraform Plan artifact and scan reports before approving the Apply stage.'
+  - name: onTimeout
+    type: string
+    default: 'reject'
+    values:
+      - reject
+      - resume
+
+jobs:
+  - job: '${{ parameters.jobName }}'
+    displayName: '${{ parameters.displayName }}'
+    pool: server
+    dependsOn: ${{ parameters.dependsOn }}
+    condition: '${{ parameters.condition }}'
+    timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
+    steps:
+      - template: ../tasks/manual-approval.yml
+        parameters:
+          notifyUsers: '${{ parameters.notifyUsers }}'
+          approvers: '${{ parameters.approvers }}'
+          allowApproversToApproveTheirOwnRuns: ${{ parameters.allowApproversToApproveTheirOwnRuns }}
+          instructions: '${{ parameters.instructions }}'
+          onTimeout: '${{ parameters.onTimeout }}'

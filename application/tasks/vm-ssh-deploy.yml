@@ -1,0 +1,69 @@
+parameters:
+  - name: sshEndpoint
+    type: string
+  - name: copyFiles
+    type: boolean
+    default: true
+  - name: sourceFolder
+    type: string
+    default: '$(Pipeline.Workspace)/app-artifact'
+  - name: contents
+    type: string
+    default: '**'
+  - name: targetFolder
+    type: string
+    default: '/var/www/app'
+  - name: cleanTargetFolder
+    type: boolean
+    default: false
+  - name: overwrite
+    type: boolean
+    default: true
+  - name: runRemoteCommand
+    type: boolean
+    default: true
+  - name: runOptions
+    type: string
+    default: 'inline'
+    values:
+      - inline
+      - commands
+      - script
+  - name: inlineScript
+    type: string
+    default: 'echo "Deployment files copied successfully."'
+  - name: commands
+    type: string
+    default: ''
+  - name: scriptPath
+    type: string
+    default: ''
+  - name: args
+    type: string
+    default: ''
+
+steps:
+  - ${{ if eq(parameters.copyFiles, true) }}:
+      - task: CopyFilesOverSSH@0
+        displayName: 'Copy Application Files to VM over SSH'
+        inputs:
+          sshEndpoint: '${{ parameters.sshEndpoint }}'
+          sourceFolder: '${{ parameters.sourceFolder }}'
+          contents: '${{ parameters.contents }}'
+          targetFolder: '${{ parameters.targetFolder }}'
+          cleanTargetFolder: ${{ parameters.cleanTargetFolder }}
+          overwrite: ${{ parameters.overwrite }}
+
+  - ${{ if eq(parameters.runRemoteCommand, true) }}:
+      - task: SSH@0
+        displayName: 'Run Post-Deploy Command on VM over SSH'
+        inputs:
+          sshEndpoint: '${{ parameters.sshEndpoint }}'
+          runOptions: '${{ parameters.runOptions }}'
+          ${{ if eq(parameters.runOptions, 'inline') }}:
+            inline: '${{ parameters.inlineScript }}'
+          ${{ if eq(parameters.runOptions, 'commands') }}:
+            commands: '${{ parameters.commands }}'
+          ${{ if eq(parameters.runOptions, 'script') }}:
+            scriptPath: '${{ parameters.scriptPath }}'
+            args: '${{ parameters.args }}'

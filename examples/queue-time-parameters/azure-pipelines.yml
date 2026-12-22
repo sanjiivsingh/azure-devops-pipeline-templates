@@ -1,0 +1,105 @@
+# Queue-time parameterized pipeline.
+# Best practice: expose checkboxes and dropdowns in the Azure DevOps "Run pipeline" UI
+# so operators can choose which security scans to run and which environment to target.
+
+trigger: none
+
+parameters:
+  - name: targetEnvironment
+    displayName: 'Target Environment'
+    type: string
+    default: 'dev'
+    values:
+      - dev
+      - staging
+      - prod
+
+  - name: applyChanges
+    displayName: 'Run Terraform Apply after Plan'
+    type: boolean
+    default: false
+
+  - name: runTflint
+    displayName: 'Run TFLint'
+    type: boolean
+    default: true
+
+  - name: runTrivy
+    displayName: 'Run Trivy Security Scan'
+    type: boolean
+    default: true
+
+  - name: runCheckov
+    displayName: 'Run Checkov Policy Scan'
+    type: boolean
+    default: true
+
+  - name: runGitleaks
+    displayName: 'Run Gitleaks Secret Scan'
+    type: boolean
+    default: true
+
+  - name: useEntraIdForBackend
+    displayName: 'Use Entra ID for Backend State Auth'
+    type: boolean
+    default: true
+
+resources:
+  repositories:
+    - repository: terraformTemplates
+      type: git
+      name: PlatformEngineering/azure-devops-pipeline-templates
+      ref: refs/heads/main
+
+pool:
+  name: azdo-selfhosted-linux
+
+stages:
+  # Emits Scan stage only if at least one scanner checkbox is selected
+  - template: terraform/stages/scan.yml@terraformTemplates
+    parameters:
+      stageName: 'SecurityScan'
+      workingDirectory: '$(Build.SourcesDirectory)/environments/${{ parameters.targetEnvironment }}'
+      runTflint: ${{ parameters.runTflint }}
+      runTrivy: ${{ parameters.runTrivy }}
+      runCheckov: ${{ parameters.runCheckov }}
+      runGitleaks: ${{ parameters.runGitleaks }}
+
+  - template: terraform/stages/plan.yml@terraformTemplates
+    parameters:
+      stageName: 'Plan'
+      stageDisplayName: 'Plan (${{ parameters.targetEnvironment }})'
+      ${{ if or(parameters.runTflint, parameters.runTrivy, parameters.runCheckov, parameters.runGitleaks) }}:
+        dependsOn:
+          - SecurityScan
+      ${{ else }}:
+        dependsOn: []
+      terraformVersion: '1.9.8'
+      workingDirectory: '$(Build.SourcesDirectory)/environments/${{ parameters.targetEnvironment }}'
+      serviceConnection: 'sc-azure-workload-${{ parameters.targetEnvironment }}'
+      backendServiceConnection: 'sc-azure-tfstate-shared'
+      backendResourceGroupName: 'rg-tfstate-shared-eus-001'
+      backendStorageAccountName: 'sttfstatesharedeus001'
+      backendContainerName: 'tfstate'
+      backendKey: 'workload-${{ parameters.targetEnvironment }}.terraform.tfstate'
+      backendAzureRmUseEntraIdForAuthentication: ${{ parameters.useEntraIdForBackend }}
+      planArtifactName: 'terraform-plan-${{ parameters.targetEnvironment }}'
+
+  - ${{ if eq(parameters.applyChanges, true) }}:
+      - template: terraform/stages/apply.yml@terraformTemplates
+        parameters:
+          stageName: 'Apply'
+          stageDisplayName: 'Apply (${{ parameters.targetEnvironment }})'
+          dependsOn:
+            - Plan
+          terraformVersion: '1.9.8'
+          workingDirectory: '$(Build.SourcesDirectory)/environments/${{ parameters.targetEnvironment }}'
+          serviceConnection: 'sc-azure-workload-${{ parameters.targetEnvironment }}'
+          backendServiceConnection: 'sc-azure-tfstate-shared'
+          backendResourceGroupName: 'rg-tfstate-shared-eus-001'
+          backendStorageAccountName: 'sttfstatesharedeus001'
+          backendContainerName: 'tfstate'
+          backendKey: 'workload-${{ parameters.targetEnvironment }}.terraform.tfstate'
+          backendAzureRmUseEntraIdForAuthentication: ${{ parameters.useEntraIdForBackend }}
+          planArtifactName: 'terraform-plan-${{ parameters.targetEnvironment }}'
+          environment: '${{ parameters.targetEnvironment }}'

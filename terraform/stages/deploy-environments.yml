@@ -1,0 +1,88 @@
+parameters:
+  - name: terraformVersion
+    type: string
+    default: '1.9.8'
+  - name: pool
+    type: object
+    default: {}
+  - name: backendServiceConnection
+    type: string
+    default: ''
+  - name: backendResourceGroupName
+    type: string
+    default: ''
+  - name: backendStorageAccountName
+    type: string
+    default: ''
+  - name: backendContainerName
+    type: string
+    default: 'tfstate'
+  - name: backendAzureRmUseEntraIdForAuthentication
+    type: boolean
+    default: false
+  - name: additionalInitOptions
+    type: string
+    default: ''
+  - name: environments
+    type: object
+    default: []
+
+stages:
+  - ${{ each env in parameters.environments }}:
+      - template: plan.yml
+        parameters:
+          stageName: 'Plan_${{ env.name }}'
+          stageDisplayName: 'Plan (${{ env.name }})'
+          dependsOn: ${{ coalesce(env.dependsOn, json('[]')) }}
+          jobName: 'TerraformPlan_${{ env.name }}'
+          pool: ${{ coalesce(env.pool, parameters.pool) }}
+          terraformVersion: '${{ parameters.terraformVersion }}'
+          workingDirectory: '${{ env.workingDirectory }}'
+          serviceConnection: '${{ env.serviceConnection }}'
+          backendServiceConnection: '${{ coalesce(env.backendServiceConnection, parameters.backendServiceConnection, env.serviceConnection) }}'
+          backendResourceGroupName: '${{ coalesce(env.backendResourceGroupName, parameters.backendResourceGroupName) }}'
+          backendStorageAccountName: '${{ coalesce(env.backendStorageAccountName, parameters.backendStorageAccountName) }}'
+          backendContainerName: '${{ coalesce(env.backendContainerName, parameters.backendContainerName) }}'
+          backendKey: '${{ env.backendKey }}'
+          backendAzureRmUseEntraIdForAuthentication: ${{ coalesce(env.backendAzureRmUseEntraIdForAuthentication, parameters.backendAzureRmUseEntraIdForAuthentication) }}
+          additionalInitOptions: '${{ parameters.additionalInitOptions }}'
+          planArtifactName: '${{ coalesce(env.planArtifactName, format(''terraform-plan-{0}'', env.name)) }}'
+          additionalPlanOptions: '${{ coalesce(env.additionalPlanOptions, '''') }}'
+
+      - ${{ if ne(env.applyEnabled, false) }}:
+          - ${{ if eq(env.approvalRequired, true) }}:
+              - template: manual-approval.yml
+                parameters:
+                  stageName: 'Approval_${{ env.name }}'
+                  stageDisplayName: 'Approve (${{ env.name }})'
+                  dependsOn:
+                    - 'Plan_${{ env.name }}'
+                  jobName: 'ManualApproval_${{ env.name }}'
+                  notifyUsers: '${{ coalesce(env.notifyUsers, '''') }}'
+                  approvers: '${{ coalesce(env.approvers, '''') }}'
+                  instructions: '${{ coalesce(env.approvalInstructions, format(''Review Plan_{0} before applying changes to {0}.'', env.name)) }}'
+
+          - template: apply.yml
+            parameters:
+              stageName: 'Apply_${{ env.name }}'
+              stageDisplayName: 'Apply (${{ env.name }})'
+              ${{ if eq(env.approvalRequired, true) }}:
+                dependsOn:
+                  - 'Approval_${{ env.name }}'
+              ${{ else }}:
+                dependsOn:
+                  - 'Plan_${{ env.name }}'
+              jobName: 'TerraformApply_${{ env.name }}'
+              pool: ${{ coalesce(env.pool, parameters.pool) }}
+              terraformVersion: '${{ parameters.terraformVersion }}'
+              workingDirectory: '${{ env.workingDirectory }}'
+              serviceConnection: '${{ env.serviceConnection }}'
+              backendServiceConnection: '${{ coalesce(env.backendServiceConnection, parameters.backendServiceConnection, env.serviceConnection) }}'
+              backendResourceGroupName: '${{ coalesce(env.backendResourceGroupName, parameters.backendResourceGroupName) }}'
+              backendStorageAccountName: '${{ coalesce(env.backendStorageAccountName, parameters.backendStorageAccountName) }}'
+              backendContainerName: '${{ coalesce(env.backendContainerName, parameters.backendContainerName) }}'
+              backendKey: '${{ env.backendKey }}'
+              backendAzureRmUseEntraIdForAuthentication: ${{ coalesce(env.backendAzureRmUseEntraIdForAuthentication, parameters.backendAzureRmUseEntraIdForAuthentication) }}
+              additionalInitOptions: '${{ parameters.additionalInitOptions }}'
+              planArtifactName: '${{ coalesce(env.planArtifactName, format(''terraform-plan-{0}'', env.name)) }}'
+              environment: '${{ coalesce(env.adoEnvironment, env.name) }}'

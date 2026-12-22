@@ -1,5 +1,5 @@
 # Consumer pipeline: this file lives in a DIFFERENT repository from the templates.
-# Update the repository name, branch, service connections, backend and environment values.
+# Demonstrates calling STAGE templates from the central template repository.
 
 trigger:
   branches:
@@ -11,33 +11,40 @@ resources:
     - repository: terraformTemplates
       type: git
       # Format: ProjectName/RepositoryName (same Azure DevOps organization).
-      name: PlatformEngineering/terraform-pipeline-templates
+      name: PlatformEngineering/azure-devops-pipeline-templates
       ref: refs/heads/main
 
 pool:
-  name: Default
+  name: azdo-selfhosted-linux
 
 stages:
-  # Reusable scan stage from the central template repository.
+  # Reusable scan stage: choose which security tools to run.
   - template: terraform/stages/scan.yml@terraformTemplates
     parameters:
       # The templates check out self (the consumer repository) in each job.
       workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+      runTflint: true
+      runTrivy: true
+      runCheckov: true
+      runGitleaks: true
       tflintFailOnIssues: false
       trivyFailOnIssues: false
+      checkovFailOnIssues: false
+      gitleaksFailOnIssues: false
 
   # Reusable plan stage. It consumes Terraform files from THIS repository.
   - template: terraform/stages/plan.yml@terraformTemplates
     parameters:
       terraformVersion: '1.9.8'
       workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
-      serviceConnection: 'NovemberSP'
-      backendServiceConnection: 'NovemberSP'
-      backendResourceGroupName: 'rgforstate'
-      backendStorageAccountName: 'astorageforstate'
-      backendContainerName: 'acontainerforstate'
-      backendKey: 'nextops-dev.terraform.tfstate'
-      planArtifactName: 'nextops-dev-plan'
+      serviceConnection: 'sc-azure-workload-dev'
+      backendServiceConnection: 'sc-azure-tfstate-shared'
+      backendResourceGroupName: 'rg-tfstate-shared-eus-001'
+      backendStorageAccountName: 'sttfstatesharedeus001'
+      backendContainerName: 'tfstate'
+      backendKey: 'workload-dev.terraform.tfstate'
+      backendAzureRmUseEntraIdForAuthentication: false
+      planArtifactName: 'terraform-plan-dev'
 
   # Optional: enable this stage after reviewing the saved plan artifact.
   # Configure approval/checks on the Azure DevOps Environment named "dev".
@@ -45,11 +52,12 @@ stages:
     parameters:
       terraformVersion: '1.9.8'
       workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
-      serviceConnection: 'NovemberSP'
-      backendServiceConnection: 'NovemberSP'
-      backendResourceGroupName: 'rgforstate'
-      backendStorageAccountName: 'astorageforstate'
-      backendContainerName: 'acontainerforstate'
-      backendKey: 'nextops-dev.terraform.tfstate'
-      planArtifactName: 'nextops-dev-plan'
+      serviceConnection: 'sc-azure-workload-dev'
+      backendServiceConnection: 'sc-azure-tfstate-shared'
+      backendResourceGroupName: 'rg-tfstate-shared-eus-001'
+      backendStorageAccountName: 'sttfstatesharedeus001'
+      backendContainerName: 'tfstate'
+      backendKey: 'workload-dev.terraform.tfstate'
+      backendAzureRmUseEntraIdForAuthentication: false
+      planArtifactName: 'terraform-plan-dev'
       environment: 'dev'

@@ -1,0 +1,51 @@
+parameters:
+  - name: pythonVersion
+    type: string
+    default: '3.12'
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: requirementsFile
+    type: string
+    default: 'requirements.txt'
+  - name: runLint
+    type: boolean
+    default: true
+  - name: lintCommand
+    type: string
+    default: 'ruff check .'
+  - name: runTests
+    type: boolean
+    default: true
+  - name: testCommand
+    type: string
+    default: 'pytest'
+
+steps:
+  - task: UsePythonVersion@0
+    displayName: 'Use Python ${{ parameters.pythonVersion }}'
+    inputs:
+      versionSpec: '${{ parameters.pythonVersion }}'
+
+  - bash: |
+      set -euo pipefail
+      python -m pip install --upgrade pip
+      if [ -f '${{ parameters.requirementsFile }}' ]; then
+        pip install -r '${{ parameters.requirementsFile }}'
+      fi
+    displayName: 'Install Python Dependencies'
+    workingDirectory: '${{ parameters.workingDirectory }}'
+
+  - ${{ if eq(parameters.runLint, true) }}:
+      - bash: |
+          set -euo pipefail
+          ${{ parameters.lintCommand }}
+        displayName: 'Run Python Lint'
+        workingDirectory: '${{ parameters.workingDirectory }}'
+
+  - ${{ if eq(parameters.runTests, true) }}:
+      - bash: |
+          set -euo pipefail
+          ${{ parameters.testCommand }}
+        displayName: 'Run Python Tests'
+        workingDirectory: '${{ parameters.workingDirectory }}'

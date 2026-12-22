@@ -4,8 +4,8 @@ This example belongs in a **separate Terraform application/infrastructure reposi
 
 ## Example repositories
 
-- Template repository: `PlatformEngineering/terraform-pipeline-templates`
-- Consumer repository: `nextops-infrastructure`
+- Template repository: `PlatformEngineering/azure-devops-pipeline-templates`
+- Consumer repository: `workload-infrastructure`
 
 Both are assumed to be in the same Azure DevOps organization. Replace these example names with your actual project and repository names.
 
@@ -13,27 +13,21 @@ Both are assumed to be in the same Azure DevOps organization. Replace these exam
 
 1. The `resources.repositories` declaration gives this pipeline access to the central template repository.
 2. `repository: terraformTemplates` defines the alias used after `@` in template references.
-3. `ref` pins the template source to a branch. For production, consider pinning to a protected release branch or tag.
-4. The consumer repository is checked out by the jobs in the templates (`checkout: self`).
-5. Each template job checks out `self` (the consumer repository), and Terraform commands run against its `environments/dev` folder using `$(Build.SourcesDirectory)`.
-6. The templates themselves are resolved from the central repository using references such as `terraform/stages/plan.yml@terraformTemplates`.
+3. `ref` pins the template source to a branch or tag. For production, pin to a protected release branch or tag.
+4. Each template job checks out `self` (the consumer repository), and Terraform commands run against its `environments/dev` folder using `$(Build.SourcesDirectory)`.
+5. The templates themselves are resolved from the central repository using references such as `terraform/stages/plan.yml@terraformTemplates`.
 
 ## Required changes before running
 
-- Change `PlatformEngineering/terraform-pipeline-templates` to the actual `<ProjectName>/<RepositoryName>` in your Azure DevOps organization.
-- The example uses `$(Build.SourcesDirectory)/environments/dev`; this assumes the Terraform configuration is under `environments/dev` in the consumer repository. Adjust the path if your layout differs.
-- Update service connection and remote state backend values.
-- Ensure the service connection has the required permissions for the backend and target subscription.
-- Ensure the agent has Terraform, TFLint and Trivy installed.
-- Create the Azure DevOps Environment specified by `environment` and configure approvals/checks as required.
-- Run Scan and Plan first. Enable Apply only after reviewing the saved plan artifact.
+- Change `PlatformEngineering/azure-devops-pipeline-templates` to the actual `<ProjectName>/<RepositoryName>` in your Azure DevOps organization.
+- Update `serviceConnection` (`sc-azure-workload-dev`), `backendServiceConnection` (`sc-azure-tfstate-shared`), and remote state backend values (`rg-tfstate-shared-eus-001`, `sttfstatesharedeus001`, `tfstate`, `workload-dev.terraform.tfstate`).
+- Set `backendAzureRmUseEntraIdForAuthentication: true` if your organization uses Entra ID RBAC for Terraform remote state.
+- Ensure the agent (`azdo-selfhosted-linux`) has Terraform and the enabled scanners (`tflint`, `trivy`, `checkov`, `gitleaks`) installed.
+- Create the Azure DevOps Environment specified by `environment` and configure approvals/checks for `staging` and `prod`.
 
-## Cross-project and cross-organization access
+## Related examples
 
-For repositories in another Azure DevOps project within the same organization, the pipeline identity must have permission to read the template repository. The first use may require the repository resource to be authorized for the pipeline.
-
-For a repository in another Azure DevOps organization, configure an appropriate service connection and add its `endpoint` to the repository resource. The service connection must be authorized for this pipeline and have read access to the template repository.
-
-## Template versioning
-
-Avoid using an unprotected moving branch for production workloads. Use a protected branch or release tag and update the `ref` deliberately when adopting a tested template release.
+- [`examples/multi-environment-stages/`](../multi-environment-stages/azure-pipelines.yml) — Dev → Staging → Prod orchestrator
+- [`examples/queue-time-parameters/`](../queue-time-parameters/azure-pipelines.yml) — Queue-time UI checkboxes & environment dropdown
+- [`examples/job-templates/`](../job-templates/azure-pipelines.yml) — Composing job templates inside custom stages
+- [`examples/task-templates/`](../task-templates/azure-pipelines.yml) — Composing individual task templates inside custom jobs

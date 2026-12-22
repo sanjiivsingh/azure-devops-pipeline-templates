@@ -1,4 +1,13 @@
 parameters:
+  - name: jobName
+    type: string
+    default: 'TerraformPlan'
+  - name: dependsOn
+    type: object
+    default: []
+  - name: pool
+    type: object
+    default: {}
   - name: terraformVersion
     type: string
     default: '1.9.8'
@@ -9,6 +18,7 @@ parameters:
     type: string
   - name: backendServiceConnection
     type: string
+    default: ''
   - name: backendResourceGroupName
     type: string
   - name: backendStorageAccountName
@@ -17,6 +27,12 @@ parameters:
     type: string
   - name: backendKey
     type: string
+  - name: backendAzureRmUseEntraIdForAuthentication
+    type: boolean
+    default: false
+  - name: additionalInitOptions
+    type: string
+    default: ''
   - name: planArtifactName
     type: string
     default: 'terraform-plan'
@@ -25,8 +41,11 @@ parameters:
     default: ''
 
 jobs:
-  - job: TerraformPlan
+  - job: '${{ parameters.jobName }}'
     displayName: 'Terraform Plan'
+    dependsOn: ${{ parameters.dependsOn }}
+    ${{ if ne(length(parameters.pool), 0) }}:
+      pool: ${{ parameters.pool }}
     steps:
       - checkout: self
 
@@ -41,11 +60,13 @@ jobs:
       - template: ../tasks/terraform-init.yml
         parameters:
           workingDirectory: '${{ parameters.workingDirectory }}'
-          backendServiceConnection: '${{ parameters.backendServiceConnection }}'
+          backendServiceConnection: '${{ coalesce(parameters.backendServiceConnection, parameters.serviceConnection) }}'
           backendResourceGroupName: '${{ parameters.backendResourceGroupName }}'
           backendStorageAccountName: '${{ parameters.backendStorageAccountName }}'
           backendContainerName: '${{ parameters.backendContainerName }}'
           backendKey: '${{ parameters.backendKey }}'
+          backendAzureRmUseEntraIdForAuthentication: ${{ parameters.backendAzureRmUseEntraIdForAuthentication }}
+          additionalInitOptions: '${{ parameters.additionalInitOptions }}'
 
       - template: ../tasks/terraform-validate.yml
         parameters:

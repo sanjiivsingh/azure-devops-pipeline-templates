@@ -1,0 +1,56 @@
+parameters:
+  - name: dotnetVersion
+    type: string
+    default: '8.0.x'
+  - name: projects
+    type: string
+    default: '**/*.csproj'
+  - name: configuration
+    type: string
+    default: 'Release'
+  - name: runTests
+    type: boolean
+    default: true
+  - name: publishOutput
+    type: boolean
+    default: true
+  - name: outputPath
+    type: string
+    default: '$(Build.ArtifactStagingDirectory)/app'
+
+steps:
+  - task: UseDotNet@2
+    displayName: 'Install .NET ${{ parameters.dotnetVersion }}'
+    inputs:
+      packageType: 'sdk'
+      version: '${{ parameters.dotnetVersion }}'
+
+  - task: DotNetCoreCLI@2
+    displayName: 'Restore .NET Dependencies'
+    inputs:
+      command: 'restore'
+      projects: '${{ parameters.projects }}'
+
+  - task: DotNetCoreCLI@2
+    displayName: 'Build .NET Solution'
+    inputs:
+      command: 'build'
+      projects: '${{ parameters.projects }}'
+      arguments: '--no-restore --configuration ${{ parameters.configuration }}'
+
+  - ${{ if eq(parameters.runTests, true) }}:
+      - task: DotNetCoreCLI@2
+        displayName: 'Run .NET Unit Tests'
+        inputs:
+          command: 'test'
+          projects: '${{ parameters.projects }}'
+          arguments: '--no-build --configuration ${{ parameters.configuration }} --collect:"XPlat Code Coverage"'
+
+  - ${{ if eq(parameters.publishOutput, true) }}:
+      - task: DotNetCoreCLI@2
+        displayName: 'Publish .NET Application'
+        inputs:
+          command: 'publish'
+          publishWebProjects: true
+          arguments: '--no-build --configuration ${{ parameters.configuration }} --output "${{ parameters.outputPath }}"'
+          zipAfterPublish: true

@@ -1,0 +1,31 @@
+parameters:
+  - name: azureSubscription
+    type: string
+  - name: appName
+    type: string
+  - name: appType
+    type: string
+    default: 'webAppLinux'
+    values:
+      - webApp
+      - webAppLinux
+      - webAppContainer
+      - functionApp
+      - functionAppLinux
+  - name: packagePath
+    type: string
+    default: '$(Pipeline.Workspace)/app-artifact/**/*.zip'
+  - name: slotName
+    type: string
+    default: 'production'
+
+steps:
+  - task: AzureWebApp@1
+    displayName: 'Deploy to Azure Web App (${{ parameters.appName }})'
+    inputs:
+      azureSubscription: '${{ parameters.azureSubscription }}'
+      appType: '${{ parameters.appType }}'
+      appName: '${{ parameters.appName }}'
+      package: '${{ parameters.packagePath }}'
+      deployToSlotOrASE: ${{ ne(parameters.slotName, 'production') }}
+      slotName: '${{ parameters.slotName }}'

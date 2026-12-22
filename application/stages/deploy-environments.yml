@@ -1,0 +1,69 @@
+parameters:
+  - name: pool
+    type: object
+    default: {}
+  - name: deployTarget
+    type: string
+    default: 'webapp'
+    values:
+      - webapp
+      - aks
+      - vm
+      - custom
+  - name: artifactName
+    type: string
+    default: 'app-artifact'
+  - name: environments
+    type: object
+    default: []
+
+stages:
+  - ${{ each env in parameters.environments }}:
+      - ${{ if eq(env.approvalRequired, true) }}:
+          - template: ../../terraform/stages/manual-approval.yml
+            parameters:
+              stageName: 'Approval_${{ env.name }}'
+              stageDisplayName: 'Approve (${{ env.name }})'
+              dependsOn: ${{ coalesce(env.dependsOn, json('[]')) }}
+              jobName: 'ManualApproval_${{ env.name }}'
+              notifyUsers: '${{ coalesce(env.notifyUsers, '''') }}'
+              approvers: '${{ coalesce(env.approvers, '''') }}'
+              instructions: '${{ coalesce(env.approvalInstructions, format(''Approve deployment to {0}.'', env.name)) }}'
+
+      - template: cd.yml
+        parameters:
+          stageName: 'Deploy_${{ env.name }}'
+          stageDisplayName: 'Deploy (${{ env.name }})'
+          ${{ if eq(env.approvalRequired, true) }}:
+            dependsOn:
+              - 'Approval_${{ env.name }}'
+          ${{ else }}:
+            dependsOn: ${{ coalesce(env.dependsOn, json('[]')) }}
+          jobName: 'AppDeploy_${{ env.name }}'
+          pool: ${{ coalesce(env.pool, parameters.pool) }}
+          environment: '${{ coalesce(env.adoEnvironment, env.name) }}'
+          deployTarget: '${{ coalesce(env.deployTarget, parameters.deployTarget) }}'
+          downloadArtifact: ${{ coalesce(env.downloadArtifact, true) }}
+          artifactName: '${{ coalesce(env.artifactName, parameters.artifactName) }}'
+          azureSubscription: '${{ coalesce(env.azureSubscription, '''') }}'
+          appName: '${{ coalesce(env.appName, '''') }}'
+          appType: '${{ coalesce(env.appType, ''webAppLinux'') }}'
+          packagePath: '${{ coalesce(env.packagePath, ''$(Pipeline.Workspace)/app-artifact/**/*.zip'') }}'
+          slotName: '${{ coalesce(env.slotName, ''production'') }}'
+          azureResourceGroup: '${{ coalesce(env.azureResourceGroup, '''') }}'
+          kubernetesCluster: '${{ coalesce(env.kubernetesCluster, '''') }}'
+          namespace: '${{ coalesce(env.namespace, ''default'') }}'
+          manifests: '${{ coalesce(env.manifests, '''') }}'
+          containerRegistry: '${{ coalesce(env.containerRegistry, '''') }}'
+          imageRepository: '${{ coalesce(env.imageRepository, '''') }}'
+          imageTag: '${{ coalesce(env.imageTag, ''$(Build.BuildId)'') }}'
+          sshEndpoint: '${{ coalesce(env.sshEndpoint, '''') }}'
+          sshCopyFiles: ${{ coalesce(env.sshCopyFiles, true) }}
+          sshSourceFolder: '${{ coalesce(env.sshSourceFolder, ''$(Pipeline.Workspace)/app-artifact'') }}'
+          sshContents: '${{ coalesce(env.sshContents, ''**'') }}'
+          sshTargetFolder: '${{ coalesce(env.sshTargetFolder, ''/var/www/app'') }}'
+          sshCleanTargetFolder: ${{ coalesce(env.sshCleanTargetFolder, false) }}
+          sshOverwrite: ${{ coalesce(env.sshOverwrite, true) }}
+          sshRunRemoteCommand: ${{ coalesce(env.sshRunRemoteCommand, true) }}
+          sshInlineScript: '${{ coalesce(env.sshInlineScript, ''echo "Deployment files copied successfully."'') }}'
+          customDeployScript: '${{ coalesce(env.customDeployScript, '''') }}'

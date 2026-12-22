@@ -1,20 +1,99 @@
 parameters:
+  - name: stageName
+    type: string
+    default: 'Scan'
+  - name: stageDisplayName
+    type: string
+    default: 'Terraform Scan'
+  - name: dependsOn
+    type: object
+    default: []
+  - name: condition
+    type: string
+    default: 'succeeded()'
+  - name: jobName
+    type: string
+    default: 'TerraformScan'
+  - name: pool
+    type: object
+    default: {}
   - name: workingDirectory
     type: string
     default: '$(System.DefaultWorkingDirectory)'
+  - name: runTflint
+    type: boolean
+    default: true
+  - name: runTrivy
+    type: boolean
+    default: true
+  - name: runCheckov
+    type: boolean
+    default: false
+  - name: runGitleaks
+    type: boolean
+    default: false
   - name: tflintFailOnIssues
     type: boolean
     default: false
   - name: trivyFailOnIssues
     type: boolean
     default: false
+  - name: trivySeverity
+    type: string
+    default: 'HIGH,CRITICAL'
+  - name: checkovFailOnIssues
+    type: boolean
+    default: false
+  - name: checkovFramework
+    type: string
+    default: 'terraform'
+  - name: checkovSkipChecks
+    type: string
+    default: ''
+  - name: checkovChecks
+    type: string
+    default: ''
+  - name: checkovAdditionalOptions
+    type: string
+    default: ''
+  - name: gitleaksFailOnIssues
+    type: boolean
+    default: false
+  - name: gitleaksAdditionalOptions
+    type: string
+    default: ''
+  - name: publishScanReports
+    type: boolean
+    default: true
+  - name: artifactPrefix
+    type: string
+    default: ''
 
 stages:
-  - stage: Scan
-    displayName: 'Terraform Scan'
-    jobs:
-      - template: ../jobs/tfscan.yml
-        parameters:
-          workingDirectory: '${{ parameters.workingDirectory }}'
-          tflintFailOnIssues: ${{ parameters.tflintFailOnIssues }}
-          trivyFailOnIssues: ${{ parameters.trivyFailOnIssues }}
+  - ${{ if or(eq(parameters.runTflint, true), eq(parameters.runTrivy, true), eq(parameters.runCheckov, true), eq(parameters.runGitleaks, true)) }}:
+      - stage: '${{ parameters.stageName }}'
+        displayName: '${{ parameters.stageDisplayName }}'
+        dependsOn: ${{ parameters.dependsOn }}
+        condition: '${{ parameters.condition }}'
+        jobs:
+          - template: ../jobs/tfscan.yml
+            parameters:
+              jobName: '${{ parameters.jobName }}'
+              pool: ${{ parameters.pool }}
+              workingDirectory: '${{ parameters.workingDirectory }}'
+              runTflint: ${{ parameters.runTflint }}
+              runTrivy: ${{ parameters.runTrivy }}
+              runCheckov: ${{ parameters.runCheckov }}
+              runGitleaks: ${{ parameters.runGitleaks }}
+              tflintFailOnIssues: ${{ parameters.tflintFailOnIssues }}
+              trivyFailOnIssues: ${{ parameters.trivyFailOnIssues }}
+              trivySeverity: '${{ parameters.trivySeverity }}'
+              checkovFailOnIssues: ${{ parameters.checkovFailOnIssues }}
+              checkovFramework: '${{ parameters.checkovFramework }}'
+              checkovSkipChecks: '${{ parameters.checkovSkipChecks }}'
+              checkovChecks: '${{ parameters.checkovChecks }}'
+              checkovAdditionalOptions: '${{ parameters.checkovAdditionalOptions }}'
+              gitleaksFailOnIssues: ${{ parameters.gitleaksFailOnIssues }}
+              gitleaksAdditionalOptions: '${{ parameters.gitleaksAdditionalOptions }}'
+              publishScanReports: ${{ parameters.publishScanReports }}
+              artifactPrefix: '${{ parameters.artifactPrefix }}'

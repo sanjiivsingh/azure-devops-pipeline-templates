@@ -1,0 +1,69 @@
+parameters:
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: runTrivy
+    type: boolean
+    default: true
+  - name: trivyFailOnIssues
+    type: boolean
+    default: false
+  - name: trivySeverity
+    type: string
+    default: 'HIGH,CRITICAL'
+  - name: runGitleaks
+    type: boolean
+    default: true
+  - name: gitleaksFailOnIssues
+    type: boolean
+    default: false
+  - name: reportDirectory
+    type: string
+    default: '$(Build.ArtifactStagingDirectory)/app-security'
+
+steps:
+  - ${{ if eq(parameters.runTrivy, true) }}:
+      - bash: |
+          set -uo pipefail
+          mkdir -p '${{ parameters.reportDirectory }}'
+          trivy --version
+
+          set +e
+          if [ '${{ parameters.trivyFailOnIssues }}' = 'True' ]; then
+            trivy fs --severity '${{ parameters.trivySeverity }}' --exit-code 1 --format json \
+              --output '${{ parameters.reportDirectory }}/trivy-fs-report.json' \
+              '${{ parameters.workingDirectory }}'
+          else
+            trivy fs --severity '${{ parameters.trivySeverity }}' --format json \
+              --output '${{ parameters.reportDirectory }}/trivy-fs-report.json' \
+              '${{ parameters.workingDirectory }}'
+          fi
+          scan_exit=$?
+          set -e
+
+          echo "Trivy FS exit code: ${scan_exit}"
+          if [ "$scan_exit" -ne 0 ] && [ '${{ parameters.trivyFailOnIssues }}' = 'True' ]; then
+            exit "$scan_exit"
+          fi
+        displayName: 'Run Trivy Filesystem Security Scan'
+
+  - ${{ if eq(parameters.runGitleaks, true) }}:
+      - bash: |
+          set -uo pipefail
+          mkdir -p '${{ parameters.reportDirectory }}'
+          gitleaks version
+
+          set +e
+          gitleaks detect \
+            --source '${{ parameters.workingDirectory }}' \
+            --no-git \
+            --report-format json \
+            --report-path '${{ parameters.reportDirectory }}/gitleaks-report.json'
+          scan_exit=$?
+          set -e
+
+          echo "Gitleaks exit code: ${scan_exit}"
+          if [ "$scan_exit" -ne 0 ] && [ '${{ parameters.gitleaksFailOnIssues }}' = 'True' ]; then
+            exit "$scan_exit"
+          fi
+        displayName: 'Run Gitleaks Secret Scan'

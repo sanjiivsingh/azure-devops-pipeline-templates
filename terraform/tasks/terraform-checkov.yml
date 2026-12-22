@@ -1,0 +1,63 @@
+parameters:
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: failOnIssues
+    type: boolean
+    default: false
+  - name: framework
+    type: string
+    default: 'terraform'
+  - name: skipChecks
+    type: string
+    default: ''
+  - name: checks
+    type: string
+    default: ''
+  - name: additionalOptions
+    type: string
+    default: ''
+  - name: reportDirectory
+    type: string
+    default: '$(Build.ArtifactStagingDirectory)/checkov'
+
+steps:
+  - bash: |
+      set -uo pipefail
+      mkdir -p '${{ parameters.reportDirectory }}'
+      checkov --version
+
+      args=(
+        --directory '${{ parameters.workingDirectory }}'
+        --framework '${{ parameters.framework }}'
+        --output json
+      )
+
+      if [ -n '${{ parameters.skipChecks }}' ]; then
+        args+=(--skip-check '${{ parameters.skipChecks }}')
+      fi
+
+      if [ -n '${{ parameters.checks }}' ]; then
+        args+=(--check '${{ parameters.checks }}')
+      fi
+
+      if [ '${{ parameters.failOnIssues }}' != 'True' ]; then
+        args+=(--soft-fail)
+      fi
+
+      if [ -n '${{ parameters.additionalOptions }}' ]; then
+        # shellcheck disable=SC2206
+        extra_args=(${{ parameters.additionalOptions }})
+        args+=("${extra_args[@]}")
+      fi
+
+      set +e
+      checkov "${args[@]}" > '${{ parameters.reportDirectory }}/checkov-report.json'
+      scan_exit=$?
+      set -e
+
+      echo "Checkov exit code: ${scan_exit}"
+      if [ "$scan_exit" -ne 0 ] && [ '${{ parameters.failOnIssues }}' = 'True' ]; then
+        exit "$scan_exit"
+      fi
+    displayName: 'Run Checkov IaC Security Scan'

@@ -1,0 +1,119 @@
+parameters:
+  - name: stageName
+    type: string
+    default: 'CI'
+  - name: stageDisplayName
+    type: string
+    default: 'Application Build, Test & Scan'
+  - name: dependsOn
+    type: object
+    default: []
+  - name: condition
+    type: string
+    default: 'succeeded()'
+  - name: pool
+    type: object
+    default: {}
+  - name: language
+    type: string
+    default: 'node'
+    values:
+      - dotnet
+      - node
+      - python
+      - custom
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: runtimeVersion
+    type: string
+    default: ''
+  - name: customBuildCommand
+    type: string
+    default: ''
+  - name: runTests
+    type: boolean
+    default: true
+  - name: runLint
+    type: boolean
+    default: true
+  - name: runSecurityScan
+    type: boolean
+    default: true
+  - name: runTrivy
+    type: boolean
+    default: true
+  - name: runGitleaks
+    type: boolean
+    default: true
+  - name: trivyFailOnIssues
+    type: boolean
+    default: false
+  - name: gitleaksFailOnIssues
+    type: boolean
+    default: false
+  - name: publishArtifact
+    type: boolean
+    default: true
+  - name: artifactTargetPath
+    type: string
+    default: '$(Build.ArtifactStagingDirectory)/app'
+  - name: artifactName
+    type: string
+    default: 'app-artifact'
+  - name: buildContainer
+    type: boolean
+    default: false
+  - name: containerRegistry
+    type: string
+    default: ''
+  - name: imageRepository
+    type: string
+    default: ''
+  - name: dockerfile
+    type: string
+    default: '$(Build.SourcesDirectory)/Dockerfile'
+  - name: imageTags
+    type: string
+    default: '$(Build.BuildId)'
+  - name: pushImage
+    type: boolean
+    default: true
+
+stages:
+  - stage: '${{ parameters.stageName }}'
+    displayName: '${{ parameters.stageDisplayName }}'
+    dependsOn: ${{ parameters.dependsOn }}
+    condition: '${{ parameters.condition }}'
+    jobs:
+      - template: ../jobs/app-build-test.yml
+        parameters:
+          jobName: 'AppBuildAndTest'
+          pool: ${{ parameters.pool }}
+          language: '${{ parameters.language }}'
+          workingDirectory: '${{ parameters.workingDirectory }}'
+          runtimeVersion: '${{ parameters.runtimeVersion }}'
+          customBuildCommand: '${{ parameters.customBuildCommand }}'
+          runTests: ${{ parameters.runTests }}
+          runLint: ${{ parameters.runLint }}
+          runSecurityScan: ${{ parameters.runSecurityScan }}
+          runTrivy: ${{ parameters.runTrivy }}
+          runGitleaks: ${{ parameters.runGitleaks }}
+          trivyFailOnIssues: ${{ parameters.trivyFailOnIssues }}
+          gitleaksFailOnIssues: ${{ parameters.gitleaksFailOnIssues }}
+          publishArtifact: ${{ parameters.publishArtifact }}
+          artifactTargetPath: '${{ parameters.artifactTargetPath }}'
+          artifactName: '${{ parameters.artifactName }}'
+
+      - ${{ if eq(parameters.buildContainer, true) }}:
+          - template: ../jobs/app-container-build.yml
+            parameters:
+              jobName: 'AppContainerBuild'
+              dependsOn:
+                - AppBuildAndTest
+              pool: ${{ parameters.pool }}
+              containerRegistry: '${{ parameters.containerRegistry }}'
+              repository: '${{ parameters.imageRepository }}'
+              dockerfile: '${{ parameters.dockerfile }}'
+              tags: '${{ parameters.imageTags }}'
+              pushImage: ${{ parameters.pushImage }}

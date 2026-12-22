@@ -1,4 +1,23 @@
 parameters:
+  - name: stageName
+    type: string
+    default: 'Plan'
+  - name: stageDisplayName
+    type: string
+    default: 'Terraform Plan'
+  - name: dependsOn
+    type: object
+    default:
+      - Scan
+  - name: condition
+    type: string
+    default: 'succeeded()'
+  - name: jobName
+    type: string
+    default: 'TerraformPlan'
+  - name: pool
+    type: object
+    default: {}
   - name: terraformVersion
     type: string
     default: '1.9.8'
@@ -9,6 +28,7 @@ parameters:
     type: string
   - name: backendServiceConnection
     type: string
+    default: ''
   - name: backendResourceGroupName
     type: string
   - name: backendStorageAccountName
@@ -17,18 +37,29 @@ parameters:
     type: string
   - name: backendKey
     type: string
+  - name: backendAzureRmUseEntraIdForAuthentication
+    type: boolean
+    default: false
+  - name: additionalInitOptions
+    type: string
+    default: ''
   - name: planArtifactName
     type: string
     default: 'terraform-plan'
+  - name: additionalPlanOptions
+    type: string
+    default: ''
 
 stages:
-  - stage: Plan
-    displayName: 'Terraform Plan'
-    dependsOn: Scan
-    condition: succeeded()
+  - stage: '${{ parameters.stageName }}'
+    displayName: '${{ parameters.stageDisplayName }}'
+    dependsOn: ${{ parameters.dependsOn }}
+    condition: '${{ parameters.condition }}'
     jobs:
       - template: ../jobs/tfplan.yml
         parameters:
+          jobName: '${{ parameters.jobName }}'
+          pool: ${{ parameters.pool }}
           terraformVersion: '${{ parameters.terraformVersion }}'
           workingDirectory: '${{ parameters.workingDirectory }}'
           serviceConnection: '${{ parameters.serviceConnection }}'
@@ -37,4 +68,7 @@ stages:
           backendStorageAccountName: '${{ parameters.backendStorageAccountName }}'
           backendContainerName: '${{ parameters.backendContainerName }}'
           backendKey: '${{ parameters.backendKey }}'
+          backendAzureRmUseEntraIdForAuthentication: ${{ parameters.backendAzureRmUseEntraIdForAuthentication }}
+          additionalInitOptions: '${{ parameters.additionalInitOptions }}'
           planArtifactName: '${{ parameters.planArtifactName }}'
+          additionalPlanOptions: '${{ parameters.additionalPlanOptions }}'

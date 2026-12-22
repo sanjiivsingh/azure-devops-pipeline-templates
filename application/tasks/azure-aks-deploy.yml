@@ -1,0 +1,35 @@
+parameters:
+  - name: azureSubscription
+    type: string
+  - name: azureResourceGroup
+    type: string
+  - name: kubernetesCluster
+    type: string
+  - name: namespace
+    type: string
+    default: 'default'
+  - name: manifests
+    type: string
+  - name: containerRegistry
+    type: string
+    default: ''
+  - name: imageRepository
+    type: string
+    default: ''
+  - name: imageTag
+    type: string
+    default: '$(Build.BuildId)'
+
+steps:
+  - task: KubernetesManifest@1
+    displayName: 'Deploy Manifests to AKS (${{ parameters.kubernetesCluster }})'
+    inputs:
+      action: 'deploy'
+      connectionType: 'azureResourceManager'
+      azureSubscriptionConnection: '${{ parameters.azureSubscription }}'
+      azureResourceGroup: '${{ parameters.azureResourceGroup }}'
+      kubernetesCluster: '${{ parameters.kubernetesCluster }}'
+      namespace: '${{ parameters.namespace }}'
+      manifests: '${{ parameters.manifests }}'
+      ${{ if and(ne(parameters.containerRegistry, ''), ne(parameters.imageRepository, '')) }}:
+        containers: '${{ parameters.containerRegistry }}/${{ parameters.imageRepository }}:${{ parameters.imageTag }}'

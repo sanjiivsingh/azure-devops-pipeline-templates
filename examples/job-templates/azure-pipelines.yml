@@ -1,0 +1,86 @@
+# Job-template consumption example.
+# Use JOB templates when you want to define your own stages (e.g., mix Terraform jobs
+# with custom notification, cost estimation, or smoke-test jobs in the same stage).
+
+trigger:
+  branches:
+    include:
+      - main
+
+resources:
+  repositories:
+    - repository: terraformTemplates
+      type: git
+      name: PlatformEngineering/azure-devops-pipeline-templates
+      ref: refs/heads/main
+
+pool:
+  name: azdo-selfhosted-linux
+
+stages:
+  - stage: ValidateAndScan
+    displayName: 'Validate, Scan, and Plan'
+    jobs:
+      # Job 1: Reusable scan job with selective security tools
+      - template: terraform/jobs/tfscan.yml@terraformTemplates
+        parameters:
+          jobName: 'SecurityScan'
+          workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+          runTflint: true
+          runTrivy: true
+          runCheckov: true
+          runGitleaks: false
+          trivyFailOnIssues: true
+          checkovFailOnIssues: false
+
+      # Job 2: Reusable plan job running in the same stage (falls back to serviceConnection for backend)
+      - template: terraform/jobs/tfplan.yml@terraformTemplates
+        parameters:
+          jobName: 'PlanDev'
+          terraformVersion: '1.9.8'
+          workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+          serviceConnection: 'sc-azure-workload-dev'
+          backendResourceGroupName: 'rg-tfstate-dev-eus-001'
+          backendStorageAccountName: 'sttfstatedeveus001'
+          backendContainerName: 'tfstate'
+          backendKey: 'workload-dev.terraform.tfstate'
+          backendAzureRmUseEntraIdForAuthentication: false
+          planArtifactName: 'terraform-plan-dev'
+
+  - stage: DeployDev
+    displayName: 'Deploy Dev and Verify'
+    dependsOn: ValidateAndScan
+    jobs:
+      # Job 3: Manual approval gate (runs on server pool)
+      - template: terraform/jobs/manual-approval.yml@terraformTemplates
+        parameters:
+          jobName: 'ApproveDev'
+          displayName: 'Approve Dev Deployment'
+          notifyUsers: 'platform-team@example.com'
+          instructions: 'Review the dev Terraform plan before applying.'
+
+      # Job 4: Reusable deployment job (runs after approval)
+      - template: terraform/jobs/tfapply.yml@terraformTemplates
+        parameters:
+          jobName: 'ApplyDev'
+          dependsOn:
+            - ApproveDev
+          terraformVersion: '1.9.8'
+          workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+          serviceConnection: 'sc-azure-workload-dev'
+          backendResourceGroupName: 'rg-tfstate-dev-eus-001'
+          backendStorageAccountName: 'sttfstatedeveus001'
+          backendContainerName: 'tfstate'
+          backendKey: 'workload-dev.terraform.tfstate'
+          backendAzureRmUseEntraIdForAuthentication: false
+          planArtifactName: 'terraform-plan-dev'
+          environment: 'dev'
+
+      # Job 4: Custom post-deployment verification job in the same stage
+      - job: PostDeployCheck
+        displayName: 'Post-Deploy Verification'
+        dependsOn: ApplyDev
+        steps:
+          - bash: |
+              echo "Running post-deployment smoke tests..."
+            displayName: 'Smoke Test'

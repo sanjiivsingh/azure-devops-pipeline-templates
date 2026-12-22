@@ -1,0 +1,154 @@
+parameters:
+  - name: jobName
+    type: string
+    default: 'AppDeploy'
+  - name: dependsOn
+    type: object
+    default: []
+  - name: pool
+    type: object
+    default: {}
+  - name: environment
+    type: string
+    default: 'dev'
+  - name: deployTarget
+    type: string
+    default: 'webapp'
+    values:
+      - webapp
+      - aks
+      - vm
+      - custom
+  - name: downloadArtifact
+    type: boolean
+    default: true
+  - name: artifactName
+    type: string
+    default: 'app-artifact'
+  # Web App parameters
+  - name: azureSubscription
+    type: string
+    default: ''
+  - name: appName
+    type: string
+    default: ''
+  - name: appType
+    type: string
+    default: 'webAppLinux'
+  - name: packagePath
+    type: string
+    default: '$(Pipeline.Workspace)/app-artifact/**/*.zip'
+  - name: slotName
+    type: string
+    default: 'production'
+  # AKS parameters
+  - name: azureResourceGroup
+    type: string
+    default: ''
+  - name: kubernetesCluster
+    type: string
+    default: ''
+  - name: namespace
+    type: string
+    default: 'default'
+  - name: manifests
+    type: string
+    default: ''
+  - name: containerRegistry
+    type: string
+    default: ''
+  - name: imageRepository
+    type: string
+    default: ''
+  - name: imageTag
+    type: string
+    default: '$(Build.BuildId)'
+  # VM / SSH parameters
+  - name: sshEndpoint
+    type: string
+    default: ''
+  - name: sshCopyFiles
+    type: boolean
+    default: true
+  - name: sshSourceFolder
+    type: string
+    default: '$(Pipeline.Workspace)/app-artifact'
+  - name: sshContents
+    type: string
+    default: '**'
+  - name: sshTargetFolder
+    type: string
+    default: '/var/www/app'
+  - name: sshCleanTargetFolder
+    type: boolean
+    default: false
+  - name: sshOverwrite
+    type: boolean
+    default: true
+  - name: sshRunRemoteCommand
+    type: boolean
+    default: true
+  - name: sshInlineScript
+    type: string
+    default: 'echo "Deployment files copied successfully."'
+  # Custom deployment parameter
+  - name: customDeployScript
+    type: string
+    default: ''
+
+jobs:
+  - deployment: '${{ parameters.jobName }}'
+    displayName: 'Deploy Application (${{ parameters.environment }})'
+    dependsOn: ${{ parameters.dependsOn }}
+    ${{ if ne(length(parameters.pool), 0) }}:
+      pool: ${{ parameters.pool }}
+    environment: '${{ parameters.environment }}'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - ${{ if eq(parameters.downloadArtifact, true) }}:
+                - template: ../tasks/download-artifact.yml
+                  parameters:
+                    artifactName: '${{ parameters.artifactName }}'
+
+            - ${{ if eq(parameters.deployTarget, 'webapp') }}:
+                - template: ../tasks/azure-webapp-deploy.yml
+                  parameters:
+                    azureSubscription: '${{ parameters.azureSubscription }}'
+                    appName: '${{ parameters.appName }}'
+                    appType: '${{ parameters.appType }}'
+                    packagePath: '${{ parameters.packagePath }}'
+                    slotName: '${{ parameters.slotName }}'
+
+            - ${{ if eq(parameters.deployTarget, 'aks') }}:
+                - checkout: self
+                - template: ../tasks/azure-aks-deploy.yml
+                  parameters:
+                    azureSubscription: '${{ parameters.azureSubscription }}'
+                    azureResourceGroup: '${{ parameters.azureResourceGroup }}'
+                    kubernetesCluster: '${{ parameters.kubernetesCluster }}'
+                    namespace: '${{ parameters.namespace }}'
+                    manifests: '${{ parameters.manifests }}'
+                    containerRegistry: '${{ parameters.containerRegistry }}'
+                    imageRepository: '${{ parameters.imageRepository }}'
+                    imageTag: '${{ parameters.imageTag }}'
+
+            - ${{ if eq(parameters.deployTarget, 'vm') }}:
+                - template: ../tasks/vm-ssh-deploy.yml
+                  parameters:
+                    sshEndpoint: '${{ parameters.sshEndpoint }}'
+                    copyFiles: ${{ parameters.sshCopyFiles }}
+                    sourceFolder: '${{ parameters.sshSourceFolder }}'
+                    contents: '${{ parameters.sshContents }}'
+                    targetFolder: '${{ parameters.sshTargetFolder }}'
+                    cleanTargetFolder: ${{ parameters.sshCleanTargetFolder }}
+                    overwrite: ${{ parameters.sshOverwrite }}
+                    runRemoteCommand: ${{ parameters.sshRunRemoteCommand }}
+                    inlineScript: '${{ parameters.sshInlineScript }}'
+
+            - ${{ if and(eq(parameters.deployTarget, 'custom'), ne(parameters.customDeployScript, '')) }}:
+                - bash: |
+                    set -euo pipefail
+                    ${{ parameters.customDeployScript }}
+                  displayName: 'Run Custom Deployment'

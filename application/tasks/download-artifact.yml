@@ -1,0 +1,15 @@
+parameters:
+  - name: artifactName
+    type: string
+    default: 'app-artifact'
+  - name: downloadPath
+    type: string
+    default: '$(Pipeline.Workspace)/app-artifact'
+
+steps:
+  - task: DownloadPipelineArtifact@2
+    displayName: 'Download Artifact (${{ parameters.artifactName }})'
+    inputs:
+      buildType: 'current'
+      artifactName: '${{ parameters.artifactName }}'
+      targetPath: '${{ parameters.downloadPath }}'

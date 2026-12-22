@@ -1,0 +1,44 @@
+parameters:
+  - name: jobName
+    type: string
+    default: 'AppContainerBuild'
+  - name: dependsOn
+    type: object
+    default: []
+  - name: pool
+    type: object
+    default: {}
+  - name: containerRegistry
+    type: string
+  - name: repository
+    type: string
+  - name: dockerfile
+    type: string
+    default: '$(Build.SourcesDirectory)/Dockerfile'
+  - name: buildContext
+    type: string
+    default: '$(Build.SourcesDirectory)'
+  - name: tags
+    type: string
+    default: '$(Build.BuildId)'
+  - name: pushImage
+    type: boolean
+    default: true
+
+jobs:
+  - job: '${{ parameters.jobName }}'
+    displayName: 'Build and Push Container Image'
+    dependsOn: ${{ parameters.dependsOn }}
+    ${{ if ne(length(parameters.pool), 0) }}:
+      pool: ${{ parameters.pool }}
+    steps:
+      - checkout: self
+
+      - template: ../tasks/docker-build-push.yml
+        parameters:
+          containerRegistry: '${{ parameters.containerRegistry }}'
+          repository: '${{ parameters.repository }}'
+          dockerfile: '${{ parameters.dockerfile }}'
+          buildContext: '${{ parameters.buildContext }}'
+          tags: '${{ parameters.tags }}'
+          pushImage: ${{ parameters.pushImage }}

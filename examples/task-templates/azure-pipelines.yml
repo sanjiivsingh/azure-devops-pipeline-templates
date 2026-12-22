@@ -1,0 +1,127 @@
+# Task-template consumption example.
+# Use TASK templates when you want full control over stages, jobs, agent pools,
+# and custom steps interleaved with Terraform and security tasks.
+
+trigger:
+  branches:
+    include:
+      - main
+
+resources:
+  repositories:
+    - repository: terraformTemplates
+      type: git
+      name: PlatformEngineering/azure-devops-pipeline-templates
+      ref: refs/heads/main
+
+pool:
+  name: azdo-selfhosted-linux
+
+stages:
+  - stage: CustomBuildAndScan
+    displayName: 'Custom Security Scan & Plan'
+    jobs:
+      - job: TerraformWorkflow
+        displayName: 'Custom Terraform & Security Workflow'
+        steps:
+          - checkout: self
+
+          - template: terraform/tasks/terraform-installer.yml@terraformTemplates
+            parameters:
+              terraformVersion: '1.9.8'
+
+          - template: terraform/tasks/terraform-fmt.yml@terraformTemplates
+            parameters:
+              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+
+          # Pick only the specific security tasks you want to run
+          - template: terraform/tasks/terraform-checkov.yml@terraformTemplates
+            parameters:
+              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+              failOnIssues: true
+              skipChecks: 'CKV_AZURE_1'
+
+          - template: terraform/tasks/terraform-trivy.yml@terraformTemplates
+            parameters:
+              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+              failOnIssues: false
+              severity: 'HIGH,CRITICAL'
+
+          - template: terraform/tasks/terraform-gitleaks.yml@terraformTemplates
+            parameters:
+              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+              failOnIssues: true
+
+          - template: terraform/tasks/terraform-init.yml@terraformTemplates
+            parameters:
+              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+              backendServiceConnection: 'sc-azure-tfstate-shared'
+              backendResourceGroupName: 'rg-tfstate-shared-eus-001'
+              backendStorageAccountName: 'sttfstatesharedeus001'
+              backendContainerName: 'tfstate'
+              backendKey: 'workload-dev.terraform.tfstate'
+              backendAzureRmUseEntraIdForAuthentication: true
+
+          - template: terraform/tasks/terraform-validate.yml@terraformTemplates
+            parameters:
+              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+
+          - template: terraform/tasks/terraform-plan.yml@terraformTemplates
+            parameters:
+              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+              serviceConnection: 'sc-azure-workload-dev'
+              additionalPlanOptions: '-var-file="dev.tfvars"'
+
+          - template: terraform/tasks/terraform-publish-plan.yml@terraformTemplates
+            parameters:
+              artifactName: 'terraform-plan-dev'
+
+  - stage: CustomApproval
+    displayName: 'Manual Approval'
+    dependsOn: CustomBuildAndScan
+    jobs:
+      - job: WaitForApproval
+        displayName: 'Wait for Human Approval'
+        pool: server
+        timeoutInMinutes: 1440
+        steps:
+          - template: terraform/tasks/manual-approval.yml@terraformTemplates
+            parameters:
+              notifyUsers: 'platform-team@example.com'
+              instructions: 'Review the Terraform Plan before applying.'
+
+  - stage: CustomApply
+    displayName: 'Custom Apply'
+    dependsOn: CustomApproval
+    jobs:
+      - deployment: ApplyTerraform
+        displayName: 'Apply Saved Plan'
+        environment: 'dev'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - template: terraform/tasks/terraform-installer.yml@terraformTemplates
+                  parameters:
+                    terraformVersion: '1.9.8'
+
+                - template: terraform/tasks/terraform-init.yml@terraformTemplates
+                  parameters:
+                    workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+                    backendServiceConnection: 'sc-azure-tfstate-shared'
+                    backendResourceGroupName: 'rg-tfstate-shared-eus-001'
+                    backendStorageAccountName: 'sttfstatesharedeus001'
+                    backendContainerName: 'tfstate'
+                    backendKey: 'workload-dev.terraform.tfstate'
+                    backendAzureRmUseEntraIdForAuthentication: true
+
+                - template: terraform/tasks/terraform-download-plan.yml@terraformTemplates
+                  parameters:
+                    artifactName: 'terraform-plan-dev'
+
+                - template: terraform/tasks/terraform-apply.yml@terraformTemplates
+                  parameters:
+                    workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+                    serviceConnection: 'sc-azure-workload-dev'
