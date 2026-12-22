@@ -90,4 +90,3 @@ resources:
 - [`terraform/`](terraform/README.md) — Infrastructure YAML templates (`tasks/`, `jobs/`, `stages/`)
 - [`application/`](application/README.md) — Application CI/CD YAML templates (`tasks/`, `jobs/`, `stages/`)
 - [`examples/`](examples/README.md) — Copy-paste-ready PR, CI, and CD reference pipelines
-- [`azure-pipelines.example.yml`](azure-pipelines.example.yml) — Local single-repo Terraform pipeline example

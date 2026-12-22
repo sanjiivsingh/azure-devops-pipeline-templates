@@ -13,7 +13,7 @@ Atomic `steps:` templates for application builds, security scanning, artifact ma
 | [`build-dotnet.yml`](build-dotnet.yml) | .NET restore, build, test, and publish | `dotnetVersion`, `projects`, `configuration`, `runTests`, `publishOutput`, `outputPath` |
 | [`build-node.yml`](build-node.yml) | Node.js install, lint, test, and build | `nodeVersion`, `workingDirectory`, `installCommand`, `runLint`, `lintCommand`, `runTests`, `testCommand`, `buildCommand` |
 | [`build-python.yml`](build-python.yml) | Python setup, pip install, lint, and pytest | `pythonVersion`, `workingDirectory`, `requirementsFile`, `runLint`, `lintCommand`, `runTests`, `testCommand` |
-| [`docker-build-push.yml`](docker-build-push.yml) | Docker image build & push | `containerRegistry`, `repository`, `dockerfile`, `buildContext`, `tags`, `pushImage` |
+| [`docker-build-push.yml`](docker-build-push.yml) | Docker image build, optional Trivy image scan & push | `containerRegistry`, `repository`, `dockerfile`, `buildContext`, `tags`, `scanImage`, `imageScanFailOnIssues`, `trivySeverity`, `pushImage` |
 | [`security-scan.yml`](security-scan.yml) | Trivy FS + Gitleaks secret scan | `workingDirectory`, `runTrivy`, `trivyFailOnIssues`, `trivySeverity`, `runGitleaks`, `gitleaksFailOnIssues` |
 | [`publish-artifact.yml`](publish-artifact.yml) | Publishes build output as pipeline artifact | `targetPath`, `artifactName` |
 | [`download-artifact.yml`](download-artifact.yml) | Downloads build artifact for deployment | `artifactName`, `downloadPath` |

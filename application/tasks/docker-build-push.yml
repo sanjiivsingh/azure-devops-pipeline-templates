@@ -12,6 +12,15 @@ parameters:
   - name: tags
     type: string
     default: '$(Build.BuildId)'
+  - name: scanImage
+    type: boolean
+    default: false
+  - name: imageScanFailOnIssues
+    type: boolean
+    default: false
+  - name: trivySeverity
+    type: string
+    default: 'HIGH,CRITICAL'
   - name: pushImage
     type: boolean
     default: true
@@ -26,6 +35,32 @@ steps:
       dockerfile: '${{ parameters.dockerfile }}'
       buildContext: '${{ parameters.buildContext }}'
       tags: '${{ parameters.tags }}'
+
+  - ${{ if eq(parameters.scanImage, true) }}:
+      - bash: |
+          set -uo pipefail
+          mkdir -p '$(Build.ArtifactStagingDirectory)/trivy-image'
+          first_tag="$(echo '${{ parameters.tags }}' | head -n 1 | tr -d '[:space:]')"
+          image_ref="${{ parameters.repository }}:${first_tag}"
+          echo "Scanning local Docker image: ${image_ref}"
+
+          set +e
+          if [ '${{ parameters.imageScanFailOnIssues }}' = 'True' ]; then
+            trivy image --severity '${{ parameters.trivySeverity }}' --exit-code 1 --format json \
+              --output '$(Build.ArtifactStagingDirectory)/trivy-image/trivy-image-report.json' \
+              "${image_ref}"
+          else
+            trivy image --severity '${{ parameters.trivySeverity }}' --format json \
+              --output '$(Build.ArtifactStagingDirectory)/trivy-image/trivy-image-report.json' \
+              "${image_ref}"
+          fi
+          scan_exit=$?
+          set -e
+
+          if [ "$scan_exit" -ne 0 ] && [ '${{ parameters.imageScanFailOnIssues }}' = 'True' ]; then
+            exit "$scan_exit"
+          fi
+        displayName: 'Scan Container Image with Trivy'
 
   - ${{ if eq(parameters.pushImage, true) }}:
       - task: Docker@2

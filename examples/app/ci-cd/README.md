@@ -1,4 +1,4 @@
-# Application Pipeline Example (`examples/application-pipeline/`)
+# Combined Application CI/CD Example (`examples/app/ci-cd/`)
 
 Demonstrates an end-to-end **Application CI/CD** pipeline using `application/stages/ci.yml` and `application/stages/deploy-environments.yml`.
 

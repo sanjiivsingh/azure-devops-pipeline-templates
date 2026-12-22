@@ -19,6 +19,7 @@ Atomic `steps:` templates for Terraform CLI operations, security/lint scanners, 
 | [`terraform-publish-plan.yml`](terraform-publish-plan.yml) | Publishes `tfplan` as a pipeline artifact | `planFile`, `artifactName` |
 | [`terraform-download-plan.yml`](terraform-download-plan.yml) | Downloads `tfplan` in the Apply job | `artifactName`, `downloadPath` |
 | [`terraform-apply.yml`](terraform-apply.yml) | Applies the saved `tfplan` | `serviceConnection`, `workingDirectory`, `planFile` |
+| [`terraform-destroy.yml`](terraform-destroy.yml) | Destroys Terraform-managed resources (`-auto-approve`) | `serviceConnection`, `workingDirectory`, `additionalDestroyOptions` |
 | [`terraform-tflint.yml`](terraform-tflint.yml) | Runs TFLint (`--init` + recursive JSON) | `workingDirectory`, `failOnIssues`, `reportDirectory` |
 | [`terraform-trivy.yml`](terraform-trivy.yml) | Runs Trivy IaC config scan (JSON) | `workingDirectory`, `failOnIssues`, `severity`, `reportDirectory` |
 | [`terraform-checkov.yml`](terraform-checkov.yml) | Runs Checkov policy/compliance scan (JSON) | `workingDirectory`, `failOnIssues`, `framework`, `skipChecks`, `checks`, `additionalOptions`, `reportDirectory` |

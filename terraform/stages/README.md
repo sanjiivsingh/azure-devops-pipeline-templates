@@ -19,6 +19,7 @@ High-level `stages:` templates for rapid, standardized Terraform pipeline onboar
 
 ## How to Use
 
-- Single environment: [`../../examples/consumer-project/azure-pipelines.yml`](../../examples/consumer-project/azure-pipelines.yml)
-- Multi-environment (`dev` → `staging` → `prod`): [`../../examples/multi-environment-stages/azure-pipelines.yml`](../../examples/multi-environment-stages/azure-pipelines.yml)
+- PR Validation (Scan + Plan only): [`../../examples/infra/pr-validation/azure-pipelines.yml`](../../examples/infra/pr-validation/azure-pipelines.yml)
+- Multi-environment CI/CD (`dev` → `staging` → `prod`): [`../../examples/infra/ci-cd/azure-pipelines.yml`](../../examples/infra/ci-cd/azure-pipelines.yml)
+- On-demand CD release: [`../../examples/infra/cd-release/azure-pipelines.yml`](../../examples/infra/cd-release/azure-pipelines.yml)
 - Queue-time UI selection: [`../../examples/queue-time-parameters/azure-pipelines.yml`](../../examples/queue-time-parameters/azure-pipelines.yml)

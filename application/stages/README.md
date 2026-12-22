@@ -16,4 +16,4 @@ High-level `stages:` templates for end-to-end Application CI/CD pipelines.
 
 ## How to Use
 
-See [`../../examples/application-pipeline/azure-pipelines.yml`](../../examples/application-pipeline/azure-pipelines.yml) for a full working example.
+See [`../../examples/app/ci-cd/azure-pipelines.yml`](../../examples/app/ci-cd/azure-pipelines.yml) for a full working example.

@@ -17,14 +17,12 @@ Ready-to-use, copy-pasteable Azure DevOps pipelines driven by **`variables:`** a
 | [`app/pr-validation/`](app/pr-validation/README.md) | PR Validation (Lint + Tests + Trivy/Gitleaks) | Fast PR feedback without publishing artifacts or pushing images. |
 | [`app/ci/`](app/ci/README.md) | Continuous Integration (Build + Scan + Publish/Push) | Builds and publishes artifacts or Docker images on `main`. |
 | [`app/cd/`](app/cd/README.md) | Continuous Deployment (`Web App` / `VM SSH` / `AKS`) | Multi-environment deployment with `ManualValidation@1` before `prod`. |
+| [`app/ci-cd/`](app/ci-cd/README.md) | Combined CI + CD in one file | Single-file application CI/CD (`Build → Dev → Staging VM SSH → Approval → Prod`). |
 
-## Additional Reference Examples
+## Advanced / Custom Composition Examples
 
 | Example | Layer | When to Use |
 |---|---|---|
-| [`consumer-project/`](consumer-project/README.md) | Stages | Minimal single-environment Terraform consumer pipeline. |
-| [`multi-environment-stages/`](multi-environment-stages/README.md) | Stages | Multi-environment Terraform orchestrator example. |
 | [`queue-time-parameters/`](queue-time-parameters/README.md) | Stages | UI checkboxes for scanners and dropdown for target environment. |
 | [`job-templates/`](job-templates/README.md) | Jobs | Mixing Terraform jobs with custom verification jobs in custom stages. |
 | [`task-templates/`](task-templates/README.md) | Tasks | Full step-level control inside custom jobs. |
-| [`application-pipeline/`](application-pipeline/README.md) | Stages (App) | Combined CI + CD application pipeline in a single YAML file. |

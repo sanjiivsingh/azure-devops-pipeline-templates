@@ -21,6 +21,15 @@ parameters:
   - name: tags
     type: string
     default: '$(Build.BuildId)'
+  - name: scanImage
+    type: boolean
+    default: false
+  - name: imageScanFailOnIssues
+    type: boolean
+    default: false
+  - name: trivySeverity
+    type: string
+    default: 'HIGH,CRITICAL'
   - name: pushImage
     type: boolean
     default: true
@@ -41,4 +50,7 @@ jobs:
           dockerfile: '${{ parameters.dockerfile }}'
           buildContext: '${{ parameters.buildContext }}'
           tags: '${{ parameters.tags }}'
+          scanImage: ${{ parameters.scanImage }}
+          imageScanFailOnIssues: ${{ parameters.imageScanFailOnIssues }}
+          trivySeverity: '${{ parameters.trivySeverity }}'
           pushImage: ${{ parameters.pushImage }}

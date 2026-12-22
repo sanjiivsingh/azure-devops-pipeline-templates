@@ -1,0 +1,19 @@
+parameters:
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: serviceConnection
+    type: string
+  - name: additionalDestroyOptions
+    type: string
+    default: ''
+
+steps:
+  - task: TerraformTask@5
+    displayName: 'Terraform Destroy'
+    inputs:
+      provider: 'azurerm'
+      command: 'destroy'
+      commandOptions: '-auto-approve ${{ parameters.additionalDestroyOptions }}'
+      environmentServiceNameAzureRM: '${{ parameters.serviceConnection }}'
+      workingDirectory: '${{ parameters.workingDirectory }}'

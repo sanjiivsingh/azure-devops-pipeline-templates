@@ -13,4 +13,4 @@ Generic, reusable Azure DevOps YAML templates for **Application Build, Test, Sec
 
 ## How to Use
 
-See [`../examples/application-pipeline/azure-pipelines.yml`](../examples/application-pipeline/azure-pipelines.yml) for a complete CI → Dev → Manual Approval → Prod pipeline.
+See [`../examples/app/ci-cd/azure-pipelines.yml`](../examples/app/ci-cd/azure-pipelines.yml) for a complete CI → Dev → Staging VM (SSH) → Manual Approval → Prod pipeline.
