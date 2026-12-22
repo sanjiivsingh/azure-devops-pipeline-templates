@@ -1,0 +1,60 @@
+# Application CI Pipeline (Build -> Test -> Security Scan -> Publish Artifact / Container)
+# Copy this file to your application repo and update the variables (or Variable Group).
+
+trigger:
+  branches:
+    include:
+      - main
+
+variables:
+  # - group: vg-app-ci
+
+  - name: agentPoolName
+    value: 'azdo-selfhosted-linux'
+  - name: appWorkingDirectory
+    value: '$(Build.SourcesDirectory)'
+  - name: runtimeVersion
+    value: '20.x'
+  - name: artifactTargetPath
+    value: '$(Build.SourcesDirectory)/dist'
+  - name: artifactName
+    value: 'app-artifact'
+  # Optional container settings (used when buildContainer is true)
+  - name: containerRegistryServiceConnection
+    value: 'sc-acr-shared-001'
+  - name: imageRepository
+    value: 'workload/api'
+
+resources:
+  repositories:
+    - repository: pipelineTemplates
+      type: git
+      name: PlatformEngineering/azure-devops-pipeline-templates
+      ref: refs/heads/main
+
+pool:
+  name: $(agentPoolName)
+
+stages:
+  - template: application/stages/ci.yml@pipelineTemplates
+    parameters:
+      stageName: 'CI'
+      stageDisplayName: 'Build, Test, Scan & Publish'
+      language: 'node' # Options: dotnet | node | python | custom
+      runtimeVersion: '$(runtimeVersion)'
+      workingDirectory: '$(appWorkingDirectory)'
+      runLint: true
+      runTests: true
+      runSecurityScan: true
+      runTrivy: true
+      runGitleaks: true
+      trivyFailOnIssues: true
+      gitleaksFailOnIssues: true
+      publishArtifact: true
+      artifactTargetPath: '$(artifactTargetPath)'
+      artifactName: '$(artifactName)'
+      buildContainer: false # Set true to also build & push Docker image
+      containerRegistry: '$(containerRegistryServiceConnection)'
+      imageRepository: '$(imageRepository)'
+      imageTags: '$(Build.BuildId)'
+      pushImage: true

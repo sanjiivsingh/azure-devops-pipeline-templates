@@ -1,0 +1,105 @@
+# Infrastructure On-Demand CD / Promotion Pipeline
+# Run manually for a specific environment, pulling its Variable Group dynamically.
+
+trigger: none
+
+parameters:
+  - name: targetEnvironment
+    displayName: 'Target Environment'
+    type: string
+    default: 'dev'
+    values:
+      - dev
+      - staging
+      - prod
+
+  - name: requireManualApproval
+    displayName: 'Require Manual Approval before Apply'
+    type: boolean
+    default: true
+
+variables:
+  # Recommended: create Variable Groups vg-infra-dev, vg-infra-staging, vg-infra-prod
+  # - group: vg-infra-${{ parameters.targetEnvironment }}
+
+  - name: agentPoolName
+    value: 'azdo-selfhosted-linux'
+  - name: terraformVersion
+    value: '1.9.8'
+  - name: tfWorkingDirectory
+    value: '$(Build.SourcesDirectory)/environments/${{ parameters.targetEnvironment }}'
+  - name: azureServiceConnection
+    value: 'sc-azure-workload-${{ parameters.targetEnvironment }}'
+  - name: backendServiceConnection
+    value: 'sc-azure-tfstate-shared'
+  - name: backendResourceGroupName
+    value: 'rg-tfstate-shared-eus-001'
+  - name: backendStorageAccountName
+    value: 'sttfstatesharedeus001'
+  - name: backendContainerName
+    value: 'tfstate'
+  - name: backendKey
+    value: 'workload-${{ parameters.targetEnvironment }}.terraform.tfstate'
+  - name: planArtifactName
+    value: 'terraform-plan-${{ parameters.targetEnvironment }}'
+  - name: approvers
+    value: 'platform-approvers@example.com'
+
+resources:
+  repositories:
+    - repository: pipelineTemplates
+      type: git
+      name: PlatformEngineering/azure-devops-pipeline-templates
+      ref: refs/heads/main
+
+pool:
+  name: $(agentPoolName)
+
+stages:
+  - template: terraform/stages/plan.yml@pipelineTemplates
+    parameters:
+      stageName: 'Plan'
+      stageDisplayName: 'Plan (${{ parameters.targetEnvironment }})'
+      dependsOn: []
+      terraformVersion: '$(terraformVersion)'
+      workingDirectory: '$(tfWorkingDirectory)'
+      serviceConnection: '$(azureServiceConnection)'
+      backendServiceConnection: '$(backendServiceConnection)'
+      backendResourceGroupName: '$(backendResourceGroupName)'
+      backendStorageAccountName: '$(backendStorageAccountName)'
+      backendContainerName: '$(backendContainerName)'
+      backendKey: '$(backendKey)'
+      backendAzureRmUseEntraIdForAuthentication: true
+      planArtifactName: '$(planArtifactName)'
+
+  - ${{ if eq(parameters.requireManualApproval, true) }}:
+      - template: terraform/stages/manual-approval.yml@pipelineTemplates
+        parameters:
+          stageName: 'Approval'
+          dependsOn:
+            - Plan
+          notifyUsers: '$(approvers)'
+          approvers: '$(approvers)'
+          instructions: 'Review Plan for ${{ parameters.targetEnvironment }} before Apply.'
+
+  - template: terraform/stages/apply.yml@pipelineTemplates
+    parameters:
+      stageName: 'Apply'
+      stageDisplayName: 'Apply (${{ parameters.targetEnvironment }})'
+      ${{ if eq(parameters.requireManualApproval, true) }}:
+        dependsOn:
+          - Approval
+      ${{ else }}:
+        dependsOn:
+          - Plan
+      terraformVersion: '$(terraformVersion)'
+      workingDirectory: '$(tfWorkingDirectory)'
+      serviceConnection: '$(azureServiceConnection)'
+      backendServiceConnection: '$(backendServiceConnection)'
+      backendResourceGroupName: '$(backendResourceGroupName)'
+      backendStorageAccountName: '$(backendStorageAccountName)'
+      backendContainerName: '$(backendContainerName)'
+      backendKey: '$(backendKey)'
+      backendAzureRmUseEntraIdForAuthentication: true
+      planArtifactName: '$(planArtifactName)'
+      environment: '${{ parameters.targetEnvironment }}'

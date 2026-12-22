@@ -1,4 +1,4 @@
-# Task-template consumption example.
+# Task-template consumption example using variables / Variable Groups.
 # Use TASK templates when you want full control over stages, jobs, agent pools,
 # and custom steps interleaved with Terraform and security tasks.
 
@@ -7,15 +7,41 @@ trigger:
     include:
       - main
 
+variables:
+  # - group: vg-infra-dev
+
+  - name: agentPoolName
+    value: 'azdo-selfhosted-linux'
+  - name: terraformVersion
+    value: '1.9.8'
+  - name: tfWorkingDirectory
+    value: '$(Build.SourcesDirectory)/environments/dev'
+  - name: azureServiceConnection
+    value: 'sc-azure-workload-dev'
+  - name: backendServiceConnection
+    value: 'sc-azure-tfstate-shared'
+  - name: backendResourceGroupName
+    value: 'rg-tfstate-shared-eus-001'
+  - name: backendStorageAccountName
+    value: 'sttfstatesharedeus001'
+  - name: backendContainerName
+    value: 'tfstate'
+  - name: backendKey
+    value: 'workload-dev.terraform.tfstate'
+  - name: planArtifactName
+    value: 'terraform-plan-dev'
+  - name: approvers
+    value: 'platform-team@example.com'
+
 resources:
   repositories:
-    - repository: terraformTemplates
+    - repository: pipelineTemplates
       type: git
       name: PlatformEngineering/azure-devops-pipeline-templates
       ref: refs/heads/main
 
 pool:
-  name: azdo-selfhosted-linux
+  name: $(agentPoolName)
 
 stages:
   - stage: CustomBuildAndScan
@@ -26,55 +52,54 @@ stages:
         steps:
           - checkout: self
 
-          - template: terraform/tasks/terraform-installer.yml@terraformTemplates
+          - template: terraform/tasks/terraform-installer.yml@pipelineTemplates
             parameters:
-              terraformVersion: '1.9.8'
+              terraformVersion: '$(terraformVersion)'
 
-          - template: terraform/tasks/terraform-fmt.yml@terraformTemplates
+          - template: terraform/tasks/terraform-fmt.yml@pipelineTemplates
             parameters:
-              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+              workingDirectory: '$(tfWorkingDirectory)'
 
-          # Pick only the specific security tasks you want to run
-          - template: terraform/tasks/terraform-checkov.yml@terraformTemplates
+          - template: terraform/tasks/terraform-checkov.yml@pipelineTemplates
             parameters:
-              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+              workingDirectory: '$(tfWorkingDirectory)'
               failOnIssues: true
               skipChecks: 'CKV_AZURE_1'
 
-          - template: terraform/tasks/terraform-trivy.yml@terraformTemplates
+          - template: terraform/tasks/terraform-trivy.yml@pipelineTemplates
             parameters:
-              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+              workingDirectory: '$(tfWorkingDirectory)'
               failOnIssues: false
               severity: 'HIGH,CRITICAL'
 
-          - template: terraform/tasks/terraform-gitleaks.yml@terraformTemplates
+          - template: terraform/tasks/terraform-gitleaks.yml@pipelineTemplates
             parameters:
-              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+              workingDirectory: '$(tfWorkingDirectory)'
               failOnIssues: true
 
-          - template: terraform/tasks/terraform-init.yml@terraformTemplates
+          - template: terraform/tasks/terraform-init.yml@pipelineTemplates
             parameters:
-              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
-              backendServiceConnection: 'sc-azure-tfstate-shared'
-              backendResourceGroupName: 'rg-tfstate-shared-eus-001'
-              backendStorageAccountName: 'sttfstatesharedeus001'
-              backendContainerName: 'tfstate'
-              backendKey: 'workload-dev.terraform.tfstate'
+              workingDirectory: '$(tfWorkingDirectory)'
+              backendServiceConnection: '$(backendServiceConnection)'
+              backendResourceGroupName: '$(backendResourceGroupName)'
+              backendStorageAccountName: '$(backendStorageAccountName)'
+              backendContainerName: '$(backendContainerName)'
+              backendKey: '$(backendKey)'
               backendAzureRmUseEntraIdForAuthentication: true
 
-          - template: terraform/tasks/terraform-validate.yml@terraformTemplates
+          - template: terraform/tasks/terraform-validate.yml@pipelineTemplates
             parameters:
-              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+              workingDirectory: '$(tfWorkingDirectory)'
 
-          - template: terraform/tasks/terraform-plan.yml@terraformTemplates
+          - template: terraform/tasks/terraform-plan.yml@pipelineTemplates
             parameters:
-              workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
-              serviceConnection: 'sc-azure-workload-dev'
+              workingDirectory: '$(tfWorkingDirectory)'
+              serviceConnection: '$(azureServiceConnection)'
               additionalPlanOptions: '-var-file="dev.tfvars"'
 
-          - template: terraform/tasks/terraform-publish-plan.yml@terraformTemplates
+          - template: terraform/tasks/terraform-publish-plan.yml@pipelineTemplates
             parameters:
-              artifactName: 'terraform-plan-dev'
+              artifactName: '$(planArtifactName)'
 
   - stage: CustomApproval
     displayName: 'Manual Approval'
@@ -85,9 +110,9 @@ stages:
         pool: server
         timeoutInMinutes: 1440
         steps:
-          - template: terraform/tasks/manual-approval.yml@terraformTemplates
+          - template: terraform/tasks/manual-approval.yml@pipelineTemplates
             parameters:
-              notifyUsers: 'platform-team@example.com'
+              notifyUsers: '$(approvers)'
               instructions: 'Review the Terraform Plan before applying.'
 
   - stage: CustomApply
@@ -103,25 +128,25 @@ stages:
               steps:
                 - checkout: self
 
-                - template: terraform/tasks/terraform-installer.yml@terraformTemplates
+                - template: terraform/tasks/terraform-installer.yml@pipelineTemplates
                   parameters:
-                    terraformVersion: '1.9.8'
+                    terraformVersion: '$(terraformVersion)'
 
-                - template: terraform/tasks/terraform-init.yml@terraformTemplates
+                - template: terraform/tasks/terraform-init.yml@pipelineTemplates
                   parameters:
-                    workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
-                    backendServiceConnection: 'sc-azure-tfstate-shared'
-                    backendResourceGroupName: 'rg-tfstate-shared-eus-001'
-                    backendStorageAccountName: 'sttfstatesharedeus001'
-                    backendContainerName: 'tfstate'
-                    backendKey: 'workload-dev.terraform.tfstate'
+                    workingDirectory: '$(tfWorkingDirectory)'
+                    backendServiceConnection: '$(backendServiceConnection)'
+                    backendResourceGroupName: '$(backendResourceGroupName)'
+                    backendStorageAccountName: '$(backendStorageAccountName)'
+                    backendContainerName: '$(backendContainerName)'
+                    backendKey: '$(backendKey)'
                     backendAzureRmUseEntraIdForAuthentication: true
 
-                - template: terraform/tasks/terraform-download-plan.yml@terraformTemplates
+                - template: terraform/tasks/terraform-download-plan.yml@pipelineTemplates
                   parameters:
-                    artifactName: 'terraform-plan-dev'
+                    artifactName: '$(planArtifactName)'
 
-                - template: terraform/tasks/terraform-apply.yml@terraformTemplates
+                - template: terraform/tasks/terraform-apply.yml@pipelineTemplates
                   parameters:
-                    workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
-                    serviceConnection: 'sc-azure-workload-dev'
+                    workingDirectory: '$(tfWorkingDirectory)'
+                    serviceConnection: '$(azureServiceConnection)'

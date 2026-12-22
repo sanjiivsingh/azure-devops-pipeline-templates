@@ -1,0 +1,47 @@
+# Application PR Validation Pipeline (Lint + Unit Tests + Security Scan, No Publish/Push)
+# Copy this file to your application repo and update the variables below.
+
+trigger: none
+
+pr:
+  branches:
+    include:
+      - main
+
+variables:
+  # - group: vg-app-common
+
+  - name: agentPoolName
+    value: 'azdo-selfhosted-linux'
+  - name: appWorkingDirectory
+    value: '$(Build.SourcesDirectory)'
+  - name: runtimeVersion
+    value: '20.x' # e.g., '20.x' (node), '8.0.x' (dotnet), '3.12' (python)
+
+resources:
+  repositories:
+    - repository: pipelineTemplates
+      type: git
+      name: PlatformEngineering/azure-devops-pipeline-templates
+      ref: refs/heads/main
+
+pool:
+  name: $(agentPoolName)
+
+stages:
+  - template: application/stages/ci.yml@pipelineTemplates
+    parameters:
+      stageName: 'PR_BuildAndScan'
+      stageDisplayName: 'PR Build, Test & Security Scan'
+      language: 'node' # Options: dotnet | node | python | custom
+      runtimeVersion: '$(runtimeVersion)'
+      workingDirectory: '$(appWorkingDirectory)'
+      runLint: true
+      runTests: true
+      runSecurityScan: true
+      runTrivy: true
+      runGitleaks: true
+      trivyFailOnIssues: true
+      gitleaksFailOnIssues: true
+      publishArtifact: false
+      buildContainer: false

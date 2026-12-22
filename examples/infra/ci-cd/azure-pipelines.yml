@@ -1,0 +1,94 @@
+# Infrastructure CI/CD Pipeline (Scan -> Dev -> Staging -> Approval -> Prod)
+# Copy this file to your Terraform repo and update the variables or Variable Group.
+
+trigger:
+  branches:
+    include:
+      - main
+
+variables:
+  # Shared Variable Group (recommended for org-wide backend & approvers)
+  # - group: vg-infra-shared
+
+  - name: agentPoolName
+    value: 'azdo-selfhosted-linux'
+  - name: terraformVersion
+    value: '1.9.8'
+  - name: backendServiceConnection
+    value: 'sc-azure-tfstate-shared'
+  - name: backendResourceGroupName
+    value: 'rg-tfstate-shared-eus-001'
+  - name: backendStorageAccountName
+    value: 'sttfstatesharedeus001'
+  - name: backendContainerName
+    value: 'tfstate'
+  - name: devServiceConnection
+    value: 'sc-azure-workload-dev'
+  - name: stgServiceConnection
+    value: 'sc-azure-workload-stg'
+  - name: prodServiceConnection
+    value: 'sc-azure-workload-prod'
+  - name: prodApprovers
+    value: 'platform-approvers@example.com'
+
+resources:
+  repositories:
+    - repository: pipelineTemplates
+      type: git
+      name: PlatformEngineering/azure-devops-pipeline-templates
+      ref: refs/heads/main
+
+pool:
+  name: $(agentPoolName)
+
+stages:
+  - template: terraform/stages/scan.yml@pipelineTemplates
+    parameters:
+      stageName: 'SecurityScan'
+      workingDirectory: '$(Build.SourcesDirectory)'
+      runTflint: true
+      runTrivy: true
+      runCheckov: true
+      runGitleaks: true
+      tflintFailOnIssues: true
+      trivyFailOnIssues: true
+      gitleaksFailOnIssues: true
+
+  - template: terraform/stages/deploy-environments.yml@pipelineTemplates
+    parameters:
+      terraformVersion: '$(terraformVersion)'
+      backendServiceConnection: '$(backendServiceConnection)'
+      backendResourceGroupName: '$(backendResourceGroupName)'
+      backendStorageAccountName: '$(backendStorageAccountName)'
+      backendContainerName: '$(backendContainerName)'
+      backendAzureRmUseEntraIdForAuthentication: true
+      environments:
+        - name: 'dev'
+          adoEnvironment: 'dev'
+          dependsOn:
+            - SecurityScan
+          workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+          serviceConnection: '$(devServiceConnection)'
+          backendKey: 'workload-dev.terraform.tfstate'
+          applyEnabled: true
+
+        - name: 'staging'
+          adoEnvironment: 'staging'
+          dependsOn:
+            - Apply_dev
+          workingDirectory: '$(Build.SourcesDirectory)/environments/staging'
+          serviceConnection: '$(stgServiceConnection)'
+          backendKey: 'workload-staging.terraform.tfstate'
+          applyEnabled: true
+
+        - name: 'prod'
+          adoEnvironment: 'prod'
+          dependsOn:
+            - Apply_staging
+          workingDirectory: '$(Build.SourcesDirectory)/environments/prod'
+          serviceConnection: '$(prodServiceConnection)'
+          backendKey: 'workload-prod.terraform.tfstate'
+          applyEnabled: true
+          approvalRequired: true
+          notifyUsers: '$(prodApprovers)'
+          approvers: '$(prodApprovers)'

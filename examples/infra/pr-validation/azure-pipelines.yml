@@ -1,0 +1,82 @@
+# Infrastructure PR Validation Pipeline (Scan + Plan Only, Never Apply)
+# Copy this file to your Terraform repo and update the variables (or uncomment the Variable Group).
+
+trigger: none
+
+pr:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - environments/**
+      - modules/**
+
+variables:
+  # Option 1: Use an Azure DevOps Variable Group for shared infra values
+  # - group: vg-infra-dev
+
+  # Option 2: Inline variables (override or replace with Variable Group values)
+  - name: agentPoolName
+    value: 'azdo-selfhosted-linux'
+  - name: terraformVersion
+    value: '1.9.8'
+  - name: tfWorkingDirectory
+    value: '$(Build.SourcesDirectory)/environments/dev'
+  - name: azureServiceConnection
+    value: 'sc-azure-workload-dev'
+  - name: backendServiceConnection
+    value: 'sc-azure-tfstate-shared'
+  - name: backendResourceGroupName
+    value: 'rg-tfstate-shared-eus-001'
+  - name: backendStorageAccountName
+    value: 'sttfstatesharedeus001'
+  - name: backendContainerName
+    value: 'tfstate'
+  - name: backendKey
+    value: 'workload-dev.terraform.tfstate'
+  - name: planArtifactName
+    value: 'terraform-plan-pr-$(System.PullRequest.PullRequestId)'
+
+resources:
+  repositories:
+    - repository: pipelineTemplates
+      type: git
+      name: PlatformEngineering/azure-devops-pipeline-templates
+      ref: refs/heads/main
+
+pool:
+  name: $(agentPoolName)
+
+stages:
+  - template: terraform/stages/scan.yml@pipelineTemplates
+    parameters:
+      stageName: 'PR_SecurityScan'
+      stageDisplayName: 'PR Security & Lint Scan'
+      workingDirectory: '$(tfWorkingDirectory)'
+      runTflint: true
+      runTrivy: true
+      runCheckov: true
+      runGitleaks: true
+      tflintFailOnIssues: true
+      trivyFailOnIssues: true
+      trivySeverity: 'HIGH,CRITICAL'
+      checkovFailOnIssues: false
+      gitleaksFailOnIssues: true
+
+  - template: terraform/stages/plan.yml@pipelineTemplates
+    parameters:
+      stageName: 'PR_Plan'
+      stageDisplayName: 'PR Terraform Plan'
+      dependsOn:
+        - PR_SecurityScan
+      terraformVersion: '$(terraformVersion)'
+      workingDirectory: '$(tfWorkingDirectory)'
+      serviceConnection: '$(azureServiceConnection)'
+      backendServiceConnection: '$(backendServiceConnection)'
+      backendResourceGroupName: '$(backendResourceGroupName)'
+      backendStorageAccountName: '$(backendStorageAccountName)'
+      backendContainerName: '$(backendContainerName)'
+      backendKey: '$(backendKey)'
+      backendAzureRmUseEntraIdForAuthentication: true
+      planArtifactName: '$(planArtifactName)'

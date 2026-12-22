@@ -1,31 +1,54 @@
-# Job-template consumption example.
+# Job-template consumption example using variables / Variable Groups.
 # Use JOB templates when you want to define your own stages (e.g., mix Terraform jobs
-# with custom notification, cost estimation, or smoke-test jobs in the same stage).
+# with custom notification, approval, or smoke-test jobs in the same stage).
 
 trigger:
   branches:
     include:
       - main
 
+variables:
+  # - group: vg-infra-dev
+
+  - name: agentPoolName
+    value: 'azdo-selfhosted-linux'
+  - name: terraformVersion
+    value: '1.9.8'
+  - name: tfWorkingDirectory
+    value: '$(Build.SourcesDirectory)/environments/dev'
+  - name: azureServiceConnection
+    value: 'sc-azure-workload-dev'
+  - name: backendResourceGroupName
+    value: 'rg-tfstate-dev-eus-001'
+  - name: backendStorageAccountName
+    value: 'sttfstatedeveus001'
+  - name: backendContainerName
+    value: 'tfstate'
+  - name: backendKey
+    value: 'workload-dev.terraform.tfstate'
+  - name: planArtifactName
+    value: 'terraform-plan-dev'
+  - name: approvers
+    value: 'platform-team@example.com'
+
 resources:
   repositories:
-    - repository: terraformTemplates
+    - repository: pipelineTemplates
       type: git
       name: PlatformEngineering/azure-devops-pipeline-templates
       ref: refs/heads/main
 
 pool:
-  name: azdo-selfhosted-linux
+  name: $(agentPoolName)
 
 stages:
   - stage: ValidateAndScan
     displayName: 'Validate, Scan, and Plan'
     jobs:
-      # Job 1: Reusable scan job with selective security tools
-      - template: terraform/jobs/tfscan.yml@terraformTemplates
+      - template: terraform/jobs/tfscan.yml@pipelineTemplates
         parameters:
           jobName: 'SecurityScan'
-          workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
+          workingDirectory: '$(tfWorkingDirectory)'
           runTflint: true
           runTrivy: true
           runCheckov: true
@@ -33,50 +56,46 @@ stages:
           trivyFailOnIssues: true
           checkovFailOnIssues: false
 
-      # Job 2: Reusable plan job running in the same stage (falls back to serviceConnection for backend)
-      - template: terraform/jobs/tfplan.yml@terraformTemplates
+      - template: terraform/jobs/tfplan.yml@pipelineTemplates
         parameters:
           jobName: 'PlanDev'
-          terraformVersion: '1.9.8'
-          workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
-          serviceConnection: 'sc-azure-workload-dev'
-          backendResourceGroupName: 'rg-tfstate-dev-eus-001'
-          backendStorageAccountName: 'sttfstatedeveus001'
-          backendContainerName: 'tfstate'
-          backendKey: 'workload-dev.terraform.tfstate'
-          backendAzureRmUseEntraIdForAuthentication: false
-          planArtifactName: 'terraform-plan-dev'
+          terraformVersion: '$(terraformVersion)'
+          workingDirectory: '$(tfWorkingDirectory)'
+          serviceConnection: '$(azureServiceConnection)'
+          backendResourceGroupName: '$(backendResourceGroupName)'
+          backendStorageAccountName: '$(backendStorageAccountName)'
+          backendContainerName: '$(backendContainerName)'
+          backendKey: '$(backendKey)'
+          backendAzureRmUseEntraIdForAuthentication: true
+          planArtifactName: '$(planArtifactName)'
 
   - stage: DeployDev
     displayName: 'Deploy Dev and Verify'
     dependsOn: ValidateAndScan
     jobs:
-      # Job 3: Manual approval gate (runs on server pool)
-      - template: terraform/jobs/manual-approval.yml@terraformTemplates
+      - template: terraform/jobs/manual-approval.yml@pipelineTemplates
         parameters:
           jobName: 'ApproveDev'
           displayName: 'Approve Dev Deployment'
-          notifyUsers: 'platform-team@example.com'
+          notifyUsers: '$(approvers)'
           instructions: 'Review the dev Terraform plan before applying.'
 
-      # Job 4: Reusable deployment job (runs after approval)
-      - template: terraform/jobs/tfapply.yml@terraformTemplates
+      - template: terraform/jobs/tfapply.yml@pipelineTemplates
         parameters:
           jobName: 'ApplyDev'
           dependsOn:
             - ApproveDev
-          terraformVersion: '1.9.8'
-          workingDirectory: '$(Build.SourcesDirectory)/environments/dev'
-          serviceConnection: 'sc-azure-workload-dev'
-          backendResourceGroupName: 'rg-tfstate-dev-eus-001'
-          backendStorageAccountName: 'sttfstatedeveus001'
-          backendContainerName: 'tfstate'
-          backendKey: 'workload-dev.terraform.tfstate'
-          backendAzureRmUseEntraIdForAuthentication: false
-          planArtifactName: 'terraform-plan-dev'
+          terraformVersion: '$(terraformVersion)'
+          workingDirectory: '$(tfWorkingDirectory)'
+          serviceConnection: '$(azureServiceConnection)'
+          backendResourceGroupName: '$(backendResourceGroupName)'
+          backendStorageAccountName: '$(backendStorageAccountName)'
+          backendContainerName: '$(backendContainerName)'
+          backendKey: '$(backendKey)'
+          backendAzureRmUseEntraIdForAuthentication: true
+          planArtifactName: '$(planArtifactName)'
           environment: 'dev'
 
-      # Job 4: Custom post-deployment verification job in the same stage
       - job: PostDeployCheck
         displayName: 'Post-Deploy Verification'
         dependsOn: ApplyDev

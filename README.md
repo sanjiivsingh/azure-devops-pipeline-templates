@@ -56,12 +56,20 @@ A complete, modular, and parameterized Azure DevOps YAML template repository for
 │       └── deploy-environments.yml      # Multi-environment CD orchestrator with optional approval
 │
 └── examples/
-    ├── consumer-project/                # Terraform stage templates from a separate repo
+    ├── infra/
+    │   ├── pr-validation/               # Terraform PR validation (Scan + Plan only)
+    │   ├── ci-cd/                       # Terraform Scan -> Dev -> Staging -> Approval -> Prod
+    │   └── cd-release/                  # Terraform on-demand single-environment release
+    ├── app/
+    │   ├── pr-validation/               # App PR validation (Lint + Test + Security Scan)
+    │   ├── ci/                          # App CI (Build + Test + Scan + Publish/Docker)
+    │   └── cd/                          # App CD (Web App / VM SSH / AKS + Prod Approval)
+    ├── consumer-project/                # Minimal single-env Terraform stage consumer
     ├── multi-environment-stages/        # Terraform Dev -> Staging -> Prod orchestrator
     ├── queue-time-parameters/           # UI checkboxes & dropdowns at pipeline run time
     ├── job-templates/                   # Composing job templates inside custom stages
     ├── task-templates/                  # Composing individual task templates inside custom jobs
-    └── application-pipeline/            # End-to-end Application CI/CD example
+    └── application-pipeline/            # Combined single-file Application CI/CD example
 ```
 
 `azure-pipelines.example.yml` shows a local single-repo Terraform pipeline consuming the stage templates.
@@ -96,15 +104,17 @@ resources:
 
 ### Step 2: Choose Terraform or Application Templates (or Both)
 
-#### Terraform Infrastructure Pipelines
-- **Stage templates (single env)**: [`examples/consumer-project/azure-pipelines.yml`](examples/consumer-project/azure-pipelines.yml)
-- **Stage templates (multi-env `dev` → `staging` → `prod`)**: [`examples/multi-environment-stages/azure-pipelines.yml`](examples/multi-environment-stages/azure-pipelines.yml)
-- **Queue-time UI selection (scan checkboxes + env dropdown)**: [`examples/queue-time-parameters/azure-pipelines.yml`](examples/queue-time-parameters/azure-pipelines.yml)
-- **Job templates (custom stages)**: [`examples/job-templates/azure-pipelines.yml`](examples/job-templates/azure-pipelines.yml)
-- **Task templates (custom jobs & steps)**: [`examples/task-templates/azure-pipelines.yml`](examples/task-templates/azure-pipelines.yml)
+#### Terraform Infrastructure Pipelines (Variable-Driven, Copy-Paste Ready)
+- **PR Validation (Scan + Plan only)**: [`examples/infra/pr-validation/azure-pipelines.yml`](examples/infra/pr-validation/azure-pipelines.yml)
+- **CI/CD (`Scan → Dev → Staging → Approval → Prod`)**: [`examples/infra/ci-cd/azure-pipelines.yml`](examples/infra/ci-cd/azure-pipelines.yml)
+- **On-Demand CD Release**: [`examples/infra/cd-release/azure-pipelines.yml`](examples/infra/cd-release/azure-pipelines.yml)
+- **Queue-time UI selection / Job / Task examples**: [`examples/queue-time-parameters/`](examples/queue-time-parameters/azure-pipelines.yml), [`examples/job-templates/`](examples/job-templates/azure-pipelines.yml), [`examples/task-templates/`](examples/task-templates/azure-pipelines.yml)
 
-#### Application CI/CD Pipelines
-- **End-to-end CI → Approval → CD (`dev` → `prod`)**: [`examples/application-pipeline/azure-pipelines.yml`](examples/application-pipeline/azure-pipelines.yml)
+#### Application CI/CD Pipelines (Variable-Driven, Copy-Paste Ready)
+- **PR Validation (Lint + Test + Security Scan)**: [`examples/app/pr-validation/azure-pipelines.yml`](examples/app/pr-validation/azure-pipelines.yml)
+- **CI (Build + Test + Scan + Artifact/Docker)**: [`examples/app/ci/azure-pipelines.yml`](examples/app/ci/azure-pipelines.yml)
+- **CD (`Web App` / `VM SSH` / `AKS` + Prod Approval)**: [`examples/app/cd/azure-pipelines.yml`](examples/app/cd/azure-pipelines.yml)
+- **Combined CI + CD in one file**: [`examples/application-pipeline/azure-pipelines.yml`](examples/application-pipeline/azure-pipelines.yml)
 - Supports `language`: `dotnet` | `node` | `python` | `custom`, optional `buildContainer: true` (Docker build & push), `runSecurityScan` (`Trivy` + `Gitleaks`), and `deployTarget`: `webapp` | `aks` | `vm` (`CopyFilesOverSSH@0` + optional `SSH@0`) | `custom`.
 
 ---
