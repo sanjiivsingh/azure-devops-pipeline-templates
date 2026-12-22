@@ -20,11 +20,15 @@ An enterprise-grade, modular Azure DevOps YAML template repository for **Infrast
 
 ```mermaid
 flowchart LR
-    subgraph Infra["terraform/ (Infrastructure)"]
-        IT["tasks/ (init, fmt, validate, plan, apply, tflint, trivy, checkov, gitleaks, manual-approval)"]
-        IJ["jobs/ (tfscan, tfplan, manual-approval, tfapply)"]
-        IS["stages/ (scan, plan, manual-approval, apply, deploy-environments)"]
+    subgraph Infra["infrastructure/ (IaC)"]
+        IT["tasks/ (terraform-init, fmt, validate, plan, apply, destroy, tflint, trivy, checkov, gitleaks)"]
+        IJ["jobs/ (tfscan, tfplan, tfapply)"]
+        IS["stages/ (scan, plan, apply, deploy-environments)"]
         IT --> IJ --> IS
+    end
+
+    subgraph Common["common/ (Shared Gates)"]
+        CM["manual-approval (tasks/, jobs/, stages/)"]
     end
 
     subgraph App["application/ (Application CI/CD)"]
@@ -35,9 +39,9 @@ flowchart LR
     end
 ```
 
-- **Tasks** ([`terraform/tasks/`](terraform/tasks/README.md), [`application/tasks/`](application/tasks/README.md)): Atomic `steps:` templates for maximum flexibility.
-- **Jobs** ([`terraform/jobs/`](terraform/jobs/README.md), [`application/jobs/`](application/jobs/README.md)): Cohesive `jobs:` templates for custom stage layouts.
-- **Stages** ([`terraform/stages/`](terraform/stages/README.md), [`application/stages/`](application/stages/README.md)): End-to-end `stages:` templates for rapid onboarding.
+- **Tasks** ([`infrastructure/tasks/`](infrastructure/tasks/README.md), [`application/tasks/`](application/tasks/README.md), [`common/tasks/`](common/tasks/README.md)): Atomic `steps:` templates for maximum flexibility.
+- **Jobs** ([`infrastructure/jobs/`](infrastructure/jobs/README.md), [`application/jobs/`](application/jobs/README.md), [`common/jobs/`](common/jobs/README.md)): Cohesive `jobs:` templates for custom stage layouts.
+- **Stages** ([`infrastructure/stages/`](infrastructure/stages/README.md), [`application/stages/`](application/stages/README.md), [`common/stages/`](common/stages/README.md)): End-to-end `stages:` templates for rapid onboarding.
 
 ---
 
@@ -87,6 +91,7 @@ resources:
 ## Repository Index
 
 - [`docs/`](docs/README.md) — Complete Engineering Manual (Getting Started, Terraform Manual, Application Manual, Troubleshooting)
-- [`terraform/`](terraform/README.md) — Infrastructure YAML templates (`tasks/`, `jobs/`, `stages/`)
+- [`infrastructure/`](infrastructure/README.md) — Infrastructure YAML templates (`tasks/`, `jobs/`, `stages/`)
 - [`application/`](application/README.md) — Application CI/CD YAML templates (`tasks/`, `jobs/`, `stages/`)
+- [`common/`](common/README.md) — Shared cross-cutting templates (`manual-approval`)
 - [`examples/`](examples/README.md) — Copy-paste-ready PR, CI, and CD reference pipelines

@@ -49,7 +49,7 @@ pool:
   name: $(agentPoolName)
 
 stages:
-  - template: terraform/stages/scan.yml@pipelineTemplates
+  - template: infrastructure/stages/scan.yml@pipelineTemplates
     parameters:
       stageName: 'PR_SecurityScan'
       stageDisplayName: 'PR Security & Lint Scan'
@@ -64,7 +64,7 @@ stages:
       checkovFailOnIssues: false
       gitleaksFailOnIssues: true
 
-  - template: terraform/stages/plan.yml@pipelineTemplates
+  - template: infrastructure/stages/plan.yml@pipelineTemplates
     parameters:
       stageName: 'PR_Plan'
       stageDisplayName: 'PR Terraform Plan'

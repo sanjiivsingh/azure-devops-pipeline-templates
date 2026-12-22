@@ -1,4 +1,4 @@
-# Terraform Jobs (`terraform/jobs/`)
+# Infrastructure Jobs (`infrastructure/jobs/`)
 
 Reusable `jobs:` templates that compose task templates into complete, self-contained Terraform and approval jobs.
 

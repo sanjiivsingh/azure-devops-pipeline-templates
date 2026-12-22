@@ -1,4 +1,4 @@
-# Terraform Tasks (`terraform/tasks/`)
+# Infrastructure Tasks (`infrastructure/tasks/`)
 
 Atomic `steps:` templates for Terraform CLI operations, security/lint scanners, plan artifact handling, and manual approval.
 

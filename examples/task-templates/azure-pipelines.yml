@@ -52,32 +52,32 @@ stages:
         steps:
           - checkout: self
 
-          - template: terraform/tasks/terraform-installer.yml@pipelineTemplates
+          - template: infrastructure/tasks/terraform-installer.yml@pipelineTemplates
             parameters:
               terraformVersion: '$(terraformVersion)'
 
-          - template: terraform/tasks/terraform-fmt.yml@pipelineTemplates
+          - template: infrastructure/tasks/terraform-fmt.yml@pipelineTemplates
             parameters:
               workingDirectory: '$(tfWorkingDirectory)'
 
-          - template: terraform/tasks/terraform-checkov.yml@pipelineTemplates
+          - template: infrastructure/tasks/terraform-checkov.yml@pipelineTemplates
             parameters:
               workingDirectory: '$(tfWorkingDirectory)'
               failOnIssues: true
               skipChecks: 'CKV_AZURE_1'
 
-          - template: terraform/tasks/terraform-trivy.yml@pipelineTemplates
+          - template: infrastructure/tasks/terraform-trivy.yml@pipelineTemplates
             parameters:
               workingDirectory: '$(tfWorkingDirectory)'
               failOnIssues: false
               severity: 'HIGH,CRITICAL'
 
-          - template: terraform/tasks/terraform-gitleaks.yml@pipelineTemplates
+          - template: infrastructure/tasks/terraform-gitleaks.yml@pipelineTemplates
             parameters:
               workingDirectory: '$(tfWorkingDirectory)'
               failOnIssues: true
 
-          - template: terraform/tasks/terraform-init.yml@pipelineTemplates
+          - template: infrastructure/tasks/terraform-init.yml@pipelineTemplates
             parameters:
               workingDirectory: '$(tfWorkingDirectory)'
               backendServiceConnection: '$(backendServiceConnection)'
@@ -87,17 +87,17 @@ stages:
               backendKey: '$(backendKey)'
               backendAzureRmUseEntraIdForAuthentication: true
 
-          - template: terraform/tasks/terraform-validate.yml@pipelineTemplates
+          - template: infrastructure/tasks/terraform-validate.yml@pipelineTemplates
             parameters:
               workingDirectory: '$(tfWorkingDirectory)'
 
-          - template: terraform/tasks/terraform-plan.yml@pipelineTemplates
+          - template: infrastructure/tasks/terraform-plan.yml@pipelineTemplates
             parameters:
               workingDirectory: '$(tfWorkingDirectory)'
               serviceConnection: '$(azureServiceConnection)'
               additionalPlanOptions: '-var-file="dev.tfvars"'
 
-          - template: terraform/tasks/terraform-publish-plan.yml@pipelineTemplates
+          - template: infrastructure/tasks/terraform-publish-plan.yml@pipelineTemplates
             parameters:
               artifactName: '$(planArtifactName)'
 
@@ -110,7 +110,7 @@ stages:
         pool: server
         timeoutInMinutes: 1440
         steps:
-          - template: terraform/tasks/manual-approval.yml@pipelineTemplates
+          - template: common/tasks/manual-approval.yml@pipelineTemplates
             parameters:
               notifyUsers: '$(approvers)'
               instructions: 'Review the Terraform Plan before applying.'
@@ -128,11 +128,11 @@ stages:
               steps:
                 - checkout: self
 
-                - template: terraform/tasks/terraform-installer.yml@pipelineTemplates
+                - template: infrastructure/tasks/terraform-installer.yml@pipelineTemplates
                   parameters:
                     terraformVersion: '$(terraformVersion)'
 
-                - template: terraform/tasks/terraform-init.yml@pipelineTemplates
+                - template: infrastructure/tasks/terraform-init.yml@pipelineTemplates
                   parameters:
                     workingDirectory: '$(tfWorkingDirectory)'
                     backendServiceConnection: '$(backendServiceConnection)'
@@ -142,11 +142,11 @@ stages:
                     backendKey: '$(backendKey)'
                     backendAzureRmUseEntraIdForAuthentication: true
 
-                - template: terraform/tasks/terraform-download-plan.yml@pipelineTemplates
+                - template: infrastructure/tasks/terraform-download-plan.yml@pipelineTemplates
                   parameters:
                     artifactName: '$(planArtifactName)'
 
-                - template: terraform/tasks/terraform-apply.yml@pipelineTemplates
+                - template: infrastructure/tasks/terraform-apply.yml@pipelineTemplates
                   parameters:
                     workingDirectory: '$(tfWorkingDirectory)'
                     serviceConnection: '$(azureServiceConnection)'

@@ -45,7 +45,7 @@ stages:
   - stage: ValidateAndScan
     displayName: 'Validate, Scan, and Plan'
     jobs:
-      - template: terraform/jobs/tfscan.yml@pipelineTemplates
+      - template: infrastructure/jobs/tfscan.yml@pipelineTemplates
         parameters:
           jobName: 'SecurityScan'
           workingDirectory: '$(tfWorkingDirectory)'
@@ -56,7 +56,7 @@ stages:
           trivyFailOnIssues: true
           checkovFailOnIssues: false
 
-      - template: terraform/jobs/tfplan.yml@pipelineTemplates
+      - template: infrastructure/jobs/tfplan.yml@pipelineTemplates
         parameters:
           jobName: 'PlanDev'
           terraformVersion: '$(terraformVersion)'
@@ -73,14 +73,14 @@ stages:
     displayName: 'Deploy Dev and Verify'
     dependsOn: ValidateAndScan
     jobs:
-      - template: terraform/jobs/manual-approval.yml@pipelineTemplates
+      - template: common/jobs/manual-approval.yml@pipelineTemplates
         parameters:
           jobName: 'ApproveDev'
           displayName: 'Approve Dev Deployment'
           notifyUsers: '$(approvers)'
           instructions: 'Review the dev Terraform plan before applying.'
 
-      - template: terraform/jobs/tfapply.yml@pipelineTemplates
+      - template: infrastructure/jobs/tfapply.yml@pipelineTemplates
         parameters:
           jobName: 'ApplyDev'
           dependsOn:

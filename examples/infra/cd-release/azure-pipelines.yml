@@ -56,7 +56,7 @@ pool:
   name: $(agentPoolName)
 
 stages:
-  - template: terraform/stages/plan.yml@pipelineTemplates
+  - template: infrastructure/stages/plan.yml@pipelineTemplates
     parameters:
       stageName: 'Plan'
       stageDisplayName: 'Plan (${{ parameters.targetEnvironment }})'
@@ -73,7 +73,7 @@ stages:
       planArtifactName: '$(planArtifactName)'
 
   - ${{ if eq(parameters.requireManualApproval, true) }}:
-      - template: terraform/stages/manual-approval.yml@pipelineTemplates
+      - template: common/stages/manual-approval.yml@pipelineTemplates
         parameters:
           stageName: 'Approval'
           dependsOn:
@@ -82,7 +82,7 @@ stages:
           approvers: '$(approvers)'
           instructions: 'Review Plan for ${{ parameters.targetEnvironment }} before Apply.'
 
-  - template: terraform/stages/apply.yml@pipelineTemplates
+  - template: infrastructure/stages/apply.yml@pipelineTemplates
     parameters:
       stageName: 'Apply'
       stageDisplayName: 'Apply (${{ parameters.targetEnvironment }})'

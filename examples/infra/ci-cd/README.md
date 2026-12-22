@@ -1,6 +1,6 @@
 # Infrastructure CI/CD Example (`examples/infra/ci-cd/`)
 
-Full Terraform promotion pipeline (`Scan → Dev → Staging → Manual Approval → Prod`) driven by `variables:` / Variable Groups and `terraform/stages/deploy-environments.yml`.
+Full Terraform promotion pipeline (`Scan → Dev → Staging → Manual Approval → Prod`) driven by `variables:` / Variable Groups and `infrastructure/stages/deploy-environments.yml`.
 
 ## How to Use
 1. Copy [`azure-pipelines.yml`](azure-pipelines.yml) to your Terraform repo.

@@ -3,8 +3,8 @@
 ## 4.1 `ManualValidation@1` fails with "Task ManualValidation is not supported on agent pool"
 - **Cause**: `ManualValidation@1` is an agentless server task and **cannot** run on a self-hosted or Microsoft-hosted VM agent.
 - **Fix**:
-  - Use [`terraform/stages/manual-approval.yml`](../terraform/stages/manual-approval.yml) or [`terraform/jobs/manual-approval.yml`](../terraform/jobs/manual-approval.yml) (they set `pool: server` automatically).
-  - If calling [`terraform/tasks/manual-approval.yml`](../terraform/tasks/manual-approval.yml) directly, set `pool: server` on that specific `job:`.
+  - Use [`common/stages/manual-approval.yml`](../common/stages/manual-approval.yml) or [`common/jobs/manual-approval.yml`](../common/jobs/manual-approval.yml) (they set `pool: server` automatically).
+  - If calling [`common/tasks/manual-approval.yml`](../common/tasks/manual-approval.yml) directly, set `pool: server` on that specific `job:`.
 
 ## 4.2 Why do `variables:` (`$(var)`) not work inside `${{ if ... }}` or `environment:`?
 - **Cause**: Azure DevOps expands `${{ ... }}` at **compile time** (before the pipeline starts), whereas `$(var)` and Variable Groups are expanded at **runtime** on the agent.

@@ -42,7 +42,7 @@ pool:
   name: $(agentPoolName)
 
 stages:
-  - template: terraform/stages/scan.yml@pipelineTemplates
+  - template: infrastructure/stages/scan.yml@pipelineTemplates
     parameters:
       stageName: 'SecurityScan'
       workingDirectory: '$(Build.SourcesDirectory)'
@@ -54,7 +54,7 @@ stages:
       trivyFailOnIssues: true
       gitleaksFailOnIssues: true
 
-  - template: terraform/stages/deploy-environments.yml@pipelineTemplates
+  - template: infrastructure/stages/deploy-environments.yml@pipelineTemplates
     parameters:
       terraformVersion: '$(terraformVersion)'
       backendServiceConnection: '$(backendServiceConnection)'

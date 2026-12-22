@@ -1,4 +1,4 @@
-# Terraform Stages (`terraform/stages/`)
+# Infrastructure Stages (`infrastructure/stages/`)
 
 High-level `stages:` templates for rapid, standardized Terraform pipeline onboarding.
 

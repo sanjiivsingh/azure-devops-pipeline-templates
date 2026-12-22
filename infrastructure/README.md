@@ -20,7 +20,7 @@ This folder contains reusable Azure DevOps YAML templates for **Terraform on Azu
 Reference this repository via `resources.repositories` in your workload repo and call any layer:
 
 ```yaml
-- template: terraform/stages/plan.yml@pipelineTemplates
+- template: infrastructure/stages/plan.yml@pipelineTemplates
   parameters:
     serviceConnection: 'sc-azure-workload-dev'
     backendServiceConnection: 'sc-azure-tfstate-shared'

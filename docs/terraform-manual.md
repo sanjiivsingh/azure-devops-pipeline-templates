@@ -1,6 +1,6 @@
 # 2. Terraform Pipeline Manual
 
-Complete reference for [`terraform/`](../terraform/README.md) stages, jobs, tasks, security scanners, Entra ID backend authentication, and multi-environment scaling.
+Complete reference for [`infrastructure/`](../infrastructure/README.md) stages, jobs, tasks, security scanners, Entra ID backend authentication, and multi-environment scaling.
 
 ---
 
@@ -54,7 +54,7 @@ Toggle each scanner independently. If all four toggles are `false`, the scan sta
 
 ## 2.5 Multi-Environment Orchestrator (`deploy-environments.yml`)
 
-Pass an `environments` list to [`terraform/stages/deploy-environments.yml`](../terraform/stages/deploy-environments.yml) to generate `Plan_<name>`, optional `Approval_<name>`, and `Apply_<name>` stages automatically:
+Pass an `environments` list to [`infrastructure/stages/deploy-environments.yml`](../infrastructure/stages/deploy-environments.yml) to generate `Plan_<name>`, optional `Approval_<name>`, and `Apply_<name>` stages automatically:
 
 | Field in `environments[]` | Required | Default | Description |
 |---|---|---|---|

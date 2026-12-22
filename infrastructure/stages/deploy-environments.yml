@@ -51,7 +51,7 @@ stages:
 
       - ${{ if ne(env.applyEnabled, false) }}:
           - ${{ if eq(env.approvalRequired, true) }}:
-              - template: manual-approval.yml
+              - template: ../../common/stages/manual-approval.yml
                 parameters:
                   stageName: 'Approval_${{ env.name }}'
                   stageDisplayName: 'Approve (${{ env.name }})'

@@ -20,7 +20,7 @@ parameters:
 stages:
   - ${{ each env in parameters.environments }}:
       - ${{ if eq(env.approvalRequired, true) }}:
-          - template: ../../terraform/stages/manual-approval.yml
+          - template: ../../common/stages/manual-approval.yml
             parameters:
               stageName: 'Approval_${{ env.name }}'
               stageDisplayName: 'Approve (${{ env.name }})'

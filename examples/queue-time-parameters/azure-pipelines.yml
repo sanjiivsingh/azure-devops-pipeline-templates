@@ -56,7 +56,7 @@ pool:
 
 stages:
   # Emits Scan stage only if at least one scanner checkbox is selected
-  - template: terraform/stages/scan.yml@terraformTemplates
+  - template: infrastructure/stages/scan.yml@terraformTemplates
     parameters:
       stageName: 'SecurityScan'
       workingDirectory: '$(Build.SourcesDirectory)/environments/${{ parameters.targetEnvironment }}'
@@ -65,7 +65,7 @@ stages:
       runCheckov: ${{ parameters.runCheckov }}
       runGitleaks: ${{ parameters.runGitleaks }}
 
-  - template: terraform/stages/plan.yml@terraformTemplates
+  - template: infrastructure/stages/plan.yml@terraformTemplates
     parameters:
       stageName: 'Plan'
       stageDisplayName: 'Plan (${{ parameters.targetEnvironment }})'
@@ -86,7 +86,7 @@ stages:
       planArtifactName: 'terraform-plan-${{ parameters.targetEnvironment }}'
 
   - ${{ if eq(parameters.applyChanges, true) }}:
-      - template: terraform/stages/apply.yml@terraformTemplates
+      - template: infrastructure/stages/apply.yml@terraformTemplates
         parameters:
           stageName: 'Apply'
           stageDisplayName: 'Apply (${{ parameters.targetEnvironment }})'

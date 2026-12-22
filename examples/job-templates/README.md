@@ -1,6 +1,6 @@
 # Job Templates Example (`examples/job-templates/`)
 
-Demonstrates consuming **job templates** (`terraform/jobs/*.yml`) inside your own custom stages.
+Demonstrates consuming **job templates** (`infrastructure/jobs/*.yml` and `common/jobs/manual-approval.yml`) inside your own custom stages.
 
 ## Why Use Job Templates?
 
@@ -9,9 +9,9 @@ Demonstrates consuming **job templates** (`terraform/jobs/*.yml`) inside your ow
 ## How It Works
 
 1. **Stage `ValidateAndScan`**:
-   - Runs `terraform/jobs/tfscan.yml` with `runTflint`, `runTrivy`, and `runCheckov` enabled (`runGitleaks: false`).
-   - Runs `terraform/jobs/tfplan.yml` (omitting `backendServiceConnection` so it falls back to `serviceConnection`).
+   - Runs `infrastructure/jobs/tfscan.yml` with `runTflint`, `runTrivy`, and `runCheckov` enabled (`runGitleaks: false`).
+   - Runs `infrastructure/jobs/tfplan.yml` (omitting `backendServiceConnection` so it falls back to `serviceConnection`).
 2. **Stage `DeployDev`**:
-   - Runs `terraform/jobs/manual-approval.yml` on `pool: server` (`ApproveDev`).
-   - Runs `terraform/jobs/tfapply.yml` (`ApplyDev`) with `dependsOn: [ApproveDev]`.
+   - Runs `common/jobs/manual-approval.yml` on `pool: server` (`ApproveDev`).
+   - Runs `infrastructure/jobs/tfapply.yml` (`ApplyDev`) with `dependsOn: [ApproveDev]`.
    - Runs a custom `PostDeployCheck` job with `dependsOn: ApplyDev`.

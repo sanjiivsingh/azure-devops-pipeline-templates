@@ -9,7 +9,7 @@ Generic, reusable Azure DevOps YAML templates for **Application Build, Test, Sec
 ## Why Separate `application/` from `terraform/`?
 
 - **Clean separation of concerns**: Infrastructure teams and application teams evolve their toolchains independently while sharing one central template repository.
-- **Shared governance**: Both `terraform/` and `application/` follow the same naming conventions, security-first scanning defaults, and `ManualValidation@1` approval gates (in fact, `application/stages/deploy-environments.yml` reuses `terraform/stages/manual-approval.yml` directly).
+- **Shared governance**: Both `infrastructure/` and `application/` follow the same naming conventions, security-first scanning defaults, and `ManualValidation@1` approval gates via `common/stages/manual-approval.yml`.
 
 ## How to Use
 
