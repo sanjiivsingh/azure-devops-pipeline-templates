@@ -20,6 +20,9 @@ Supports `.NET`, `Node.js`, `Python`, or `custom` builds, automated linting/test
 | `runSemgrep` / `semgrepFailOnIssues` | `false` / `false` | OWASP SAST via Semgrep (`semgrepConfig`: `'auto'`) |
 | `runDependencyCheck` / `dependencyCheckFailOnIssues` | `false` / `false` | OWASP Dependency-Check SCA (`dependencyCheckFailCvss`: `'7'`) |
 | `runSbom` / `sbomFormat` | `false` / `'cyclonedx-json'` | Generate SBOM via Syft (`cyclonedx-json` \| `spdx-json` \| `syft-json`) |
+| `runGrype` / `grypeFailOnIssues` | `false` / `false` | Anchore Grype SCA scan (`grypeFailOnSeverity`: `'high'`) |
+| `runTrufflehog` / `trufflehogFailOnIssues` | `false` / `false` | TruffleHog secret detection |
+| `runSonarQube` / `sonarWaitForQualityGate` | `false` / `false` | SonarQube SAST & Quality Gate (`sonarMode`: `'cli'` \| `'extension'`) |
 | `scanImage` / `imageScanFailOnIssues` | `false` / `false` | Scan built Docker image with Trivy before push |
 | `publishArtifact` | `true` | Set `false` on PR validation pipelines |
 | `artifactTargetPath` / `artifactName` | `'$(Build.ArtifactStagingDirectory)/app'` / `'app-artifact'` | Output folder and published artifact name |

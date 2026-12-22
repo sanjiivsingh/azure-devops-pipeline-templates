@@ -9,11 +9,14 @@ This repository implements open-source security tooling aligned with **OWASP Dev
 | OWASP Category | Tool | Template | Applies To | Toggle Parameter |
 |---|---|---|---|---|
 | **SAST** (Static Application Security Testing) | **Semgrep** | [`common/tasks/security-semgrep.yml`](../common/tasks/security-semgrep.yml) | App & Infra | `runSemgrep` |
+| **SAST & Code Quality** | **SonarQube** | [`common/tasks/security-sonarqube.yml`](../common/tasks/security-sonarqube.yml) | App & Infra | `runSonarQube` |
 | **IaC Security & Compliance** | **Trivy** | [`infrastructure/tasks/terraform-trivy.yml`](../infrastructure/tasks/terraform-trivy.yml) | Infra & App | `runTrivy` |
 | **IaC Policy-as-Code (CIS/Azure)** | **Checkov** | [`infrastructure/tasks/terraform-checkov.yml`](../infrastructure/tasks/terraform-checkov.yml) | Infra | `runCheckov` |
 | **IaC Linting** | **TFLint** | [`infrastructure/tasks/terraform-tflint.yml`](../infrastructure/tasks/terraform-tflint.yml) | Infra | `runTflint` |
 | **Secret Detection** | **Gitleaks** | [`infrastructure/tasks/terraform-gitleaks.yml`](../infrastructure/tasks/terraform-gitleaks.yml) / [`application/tasks/security-scan.yml`](../application/tasks/security-scan.yml) | Infra & App | `runGitleaks` |
+| **Secret Detection (Verified)** | **TruffleHog** | [`common/tasks/security-trufflehog.yml`](../common/tasks/security-trufflehog.yml) | Infra & App | `runTrufflehog` |
 | **SCA** (Software Composition Analysis) | **OWASP Dependency-Check** | [`common/tasks/security-owasp-dependency-check.yml`](../common/tasks/security-owasp-dependency-check.yml) | App | `runDependencyCheck` |
+| **SCA** (Directory / SBOM / Image) | **Grype** | [`common/tasks/security-grype.yml`](../common/tasks/security-grype.yml) | App & Containers | `runGrype` |
 | **SBOM** (Software Bill of Materials) | **Syft** | [`common/tasks/security-sbom-syft.yml`](../common/tasks/security-sbom-syft.yml) | App & Containers | `runSbom` |
 | **Container Image Scan** | **Trivy Image** | [`application/tasks/docker-build-push.yml`](../application/tasks/docker-build-push.yml) | App (Docker) | `scanImage` |
 | **DAST** (Dynamic Application Security Testing) | **OWASP ZAP** | [`common/tasks/security-owasp-zap.yml`](../common/tasks/security-owasp-zap.yml) | App (Post-Deploy) | `runZapDast` |
@@ -35,8 +38,8 @@ This repository implements open-source security tooling aligned with **OWASP Dev
 ## 4.3 Self-Hosted Agent Requirements
 
 Install only the binaries for the scanners you enable:
-- `semgrep` (SAST)
-- `dependency-check.sh` (OWASP Dependency-Check SCA)
+- `semgrep`, `sonar-scanner` (SAST)
+- `dependency-check.sh`, `grype` (SCA)
 - `syft` (SBOM)
 - `docker` (required for `ghcr.io/zaproxy/zaproxy:stable` OWASP ZAP DAST)
-- `tflint`, `trivy`, `checkov`, `gitleaks`
+- `tflint`, `trivy`, `checkov`, `gitleaks`, `trufflehog`

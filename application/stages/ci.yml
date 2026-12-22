@@ -76,6 +76,42 @@ parameters:
   - name: sbomFormat
     type: string
     default: 'cyclonedx-json'
+  - name: runGrype
+    type: boolean
+    default: false
+  - name: grypeFailOnIssues
+    type: boolean
+    default: false
+  - name: grypeFailOnSeverity
+    type: string
+    default: 'high'
+  - name: runTrufflehog
+    type: boolean
+    default: false
+  - name: trufflehogFailOnIssues
+    type: boolean
+    default: false
+  - name: runSonarQube
+    type: boolean
+    default: false
+  - name: sonarMode
+    type: string
+    default: 'cli'
+  - name: sonarHostUrl
+    type: string
+    default: ''
+  - name: sonarToken
+    type: string
+    default: ''
+  - name: sonarProjectKey
+    type: string
+    default: '$(Build.Repository.Name)'
+  - name: sonarQubeServiceConnection
+    type: string
+    default: ''
+  - name: sonarWaitForQualityGate
+    type: boolean
+    default: false
   - name: publishArtifact
     type: boolean
     default: true
@@ -133,6 +169,18 @@ stages:
           dependencyCheckFailCvss: '${{ parameters.dependencyCheckFailCvss }}'
           runSbom: ${{ parameters.runSbom }}
           sbomFormat: '${{ parameters.sbomFormat }}'
+          runGrype: ${{ parameters.runGrype }}
+          grypeFailOnIssues: ${{ parameters.grypeFailOnIssues }}
+          grypeFailOnSeverity: '${{ parameters.grypeFailOnSeverity }}'
+          runTrufflehog: ${{ parameters.runTrufflehog }}
+          trufflehogFailOnIssues: ${{ parameters.trufflehogFailOnIssues }}
+          runSonarQube: ${{ parameters.runSonarQube }}
+          sonarMode: '${{ parameters.sonarMode }}'
+          sonarHostUrl: '${{ parameters.sonarHostUrl }}'
+          sonarToken: '${{ parameters.sonarToken }}'
+          sonarProjectKey: '${{ parameters.sonarProjectKey }}'
+          sonarQubeServiceConnection: '${{ parameters.sonarQubeServiceConnection }}'
+          sonarWaitForQualityGate: ${{ parameters.sonarWaitForQualityGate }}
           publishArtifact: ${{ parameters.publishArtifact }}
           artifactTargetPath: '${{ parameters.artifactTargetPath }}'
           artifactName: '${{ parameters.artifactName }}'

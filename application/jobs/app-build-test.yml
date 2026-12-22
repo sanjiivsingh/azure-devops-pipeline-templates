@@ -70,6 +70,42 @@ parameters:
   - name: sbomFormat
     type: string
     default: 'cyclonedx-json'
+  - name: runGrype
+    type: boolean
+    default: false
+  - name: grypeFailOnIssues
+    type: boolean
+    default: false
+  - name: grypeFailOnSeverity
+    type: string
+    default: 'high'
+  - name: runTrufflehog
+    type: boolean
+    default: false
+  - name: trufflehogFailOnIssues
+    type: boolean
+    default: false
+  - name: runSonarQube
+    type: boolean
+    default: false
+  - name: sonarMode
+    type: string
+    default: 'cli'
+  - name: sonarHostUrl
+    type: string
+    default: ''
+  - name: sonarToken
+    type: string
+    default: ''
+  - name: sonarProjectKey
+    type: string
+    default: '$(Build.Repository.Name)'
+  - name: sonarQubeServiceConnection
+    type: string
+    default: ''
+  - name: sonarWaitForQualityGate
+    type: boolean
+    default: false
   - name: publishArtifact
     type: boolean
     default: true
@@ -179,6 +215,46 @@ jobs:
               targetPath: '$(Build.ArtifactStagingDirectory)/sbom'
               artifact: 'app-sbom-report'
               publishLocation: 'pipeline'
+
+      - ${{ if eq(parameters.runGrype, true) }}:
+          - template: ../../common/tasks/security-grype.yml
+            parameters:
+              target: 'dir:${{ parameters.workingDirectory }}'
+              failOnIssues: ${{ parameters.grypeFailOnIssues }}
+              failOnSeverity: '${{ parameters.grypeFailOnSeverity }}'
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish Grype SCA Report'
+            condition: always()
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/grype'
+              artifact: 'app-grype-report'
+              publishLocation: 'pipeline'
+
+      - ${{ if eq(parameters.runTrufflehog, true) }}:
+          - template: ../../common/tasks/security-trufflehog.yml
+            parameters:
+              workingDirectory: '${{ parameters.workingDirectory }}'
+              failOnIssues: ${{ parameters.trufflehogFailOnIssues }}
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish TruffleHog Secret Report'
+            condition: always()
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/trufflehog'
+              artifact: 'app-trufflehog-report'
+              publishLocation: 'pipeline'
+
+      - ${{ if eq(parameters.runSonarQube, true) }}:
+          - template: ../../common/tasks/security-sonarqube.yml
+            parameters:
+              mode: '${{ parameters.sonarMode }}'
+              sonarHostUrl: '${{ parameters.sonarHostUrl }}'
+              sonarToken: '${{ parameters.sonarToken }}'
+              projectKey: '${{ parameters.sonarProjectKey }}'
+              workingDirectory: '${{ parameters.workingDirectory }}'
+              sonarQubeServiceConnection: '${{ parameters.sonarQubeServiceConnection }}'
+              waitForQualityGate: ${{ parameters.sonarWaitForQualityGate }}
 
       - ${{ if eq(parameters.publishArtifact, true) }}:
           - template: ../tasks/publish-artifact.yml

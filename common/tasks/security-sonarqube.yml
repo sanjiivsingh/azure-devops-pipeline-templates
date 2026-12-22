@@ -1,0 +1,85 @@
+parameters:
+  - name: mode
+    type: string
+    default: 'cli'
+    values:
+      - cli
+      - extension
+  # CLI mode parameters (works without Azure DevOps SonarQube extension)
+  - name: sonarHostUrl
+    type: string
+    default: ''
+  - name: sonarToken
+    type: string
+    default: ''
+  - name: projectKey
+    type: string
+    default: '$(Build.Repository.Name)'
+  - name: projectName
+    type: string
+    default: '$(Build.Repository.Name)'
+  - name: sources
+    type: string
+    default: '.'
+  - name: workingDirectory
+    type: string
+    default: '$(System.DefaultWorkingDirectory)'
+  - name: waitForQualityGate
+    type: boolean
+    default: false
+  - name: additionalOptions
+    type: string
+    default: ''
+  # Extension mode parameter (requires Azure DevOps SonarQube extension + service connection)
+  - name: sonarQubeServiceConnection
+    type: string
+    default: ''
+
+steps:
+  - ${{ if eq(parameters.mode, 'cli') }}:
+      - bash: |
+          set -euo pipefail
+          sonar-scanner --version
+
+          args=(
+            "-Dsonar.host.url=${{ parameters.sonarHostUrl }}"
+            "-Dsonar.projectKey=${{ parameters.projectKey }}"
+            "-Dsonar.projectName=${{ parameters.projectName }}"
+            "-Dsonar.sources=${{ parameters.sources }}"
+          )
+
+          if [ '${{ parameters.waitForQualityGate }}' = 'True' ]; then
+            args+=("-Dsonar.qualitygate.wait=true")
+          fi
+
+          if [ -n '${{ parameters.additionalOptions }}' ]; then
+            # shellcheck disable=SC2206
+            extra_args=(${{ parameters.additionalOptions }})
+            args+=("${extra_args[@]}")
+          fi
+
+          sonar-scanner "${args[@]}"
+        displayName: 'Run SonarQube Scanner (CLI)'
+        workingDirectory: '${{ parameters.workingDirectory }}'
+        env:
+          SONAR_TOKEN: '${{ parameters.sonarToken }}'
+
+  - ${{ if eq(parameters.mode, 'extension') }}:
+      - task: SonarQubePrepare@6
+        displayName: 'Prepare SonarQube Analysis'
+        inputs:
+          SonarQube: '${{ parameters.sonarQubeServiceConnection }}'
+          scannerMode: 'CLI'
+          configMode: 'manual'
+          cliProjectKey: '${{ parameters.projectKey }}'
+          cliProjectName: '${{ parameters.projectName }}'
+          cliSources: '${{ parameters.sources }}'
+
+      - task: SonarQubeAnalyze@6
+        displayName: 'Run SonarQube Code Analysis'
+
+      - ${{ if eq(parameters.waitForQualityGate, true) }}:
+          - task: SonarQubePublish@6
+            displayName: 'Publish SonarQube Quality Gate Result'
+            inputs:
+              pollingTimeoutSec: '300'

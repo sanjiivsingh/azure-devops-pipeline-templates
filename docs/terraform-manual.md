@@ -36,6 +36,8 @@ Toggle each scanner independently. If all four toggles are `false`, the scan sta
 | **Checkov** | `runCheckov` (`false`) | `checkovFailOnIssues` (`false`) | `checkovFramework` (`terraform`), `checkovSkipChecks`, `checkovChecks`, `checkovAdditionalOptions` |
 | **Gitleaks** | `runGitleaks` (`false`) | `gitleaksFailOnIssues` (`false`) | `gitleaksAdditionalOptions` |
 | **Semgrep (SAST)** | `runSemgrep` (`false`) | `semgrepFailOnIssues` (`false`) | `semgrepConfig` (`p/terraform`), `semgrepSeverity` |
+| **SonarQube (SAST)** | `runSonarQube` (`false`) | `sonarWaitForQualityGate` (`false`) | `sonarMode` (`cli` \| `extension`), `sonarHostUrl`, `sonarToken`, `sonarProjectKey`, `sonarQubeServiceConnection` |
+| **TruffleHog (Secrets)** | `runTrufflehog` (`false`) | `trufflehogFailOnIssues` (`false`) | `trufflehogOnlyVerified` (`false`) |
 
 ---
 

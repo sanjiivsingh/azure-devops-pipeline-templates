@@ -23,6 +23,12 @@ parameters:
   - name: runSemgrep
     type: boolean
     default: false
+  - name: runSonarQube
+    type: boolean
+    default: false
+  - name: runTrufflehog
+    type: boolean
+    default: false
   - name: tflintFailOnIssues
     type: boolean
     default: false
@@ -62,6 +68,30 @@ parameters:
   - name: semgrepSeverity
     type: string
     default: ''
+  - name: sonarMode
+    type: string
+    default: 'cli'
+  - name: sonarHostUrl
+    type: string
+    default: ''
+  - name: sonarToken
+    type: string
+    default: ''
+  - name: sonarProjectKey
+    type: string
+    default: '$(Build.Repository.Name)'
+  - name: sonarQubeServiceConnection
+    type: string
+    default: ''
+  - name: sonarWaitForQualityGate
+    type: boolean
+    default: false
+  - name: trufflehogFailOnIssues
+    type: boolean
+    default: false
+  - name: trufflehogOnlyVerified
+    type: boolean
+    default: false
   - name: publishScanReports
     type: boolean
     default: true
@@ -70,7 +100,7 @@ parameters:
     default: ''
 
 jobs:
-  - ${{ if or(eq(parameters.runTflint, true), eq(parameters.runTrivy, true), eq(parameters.runCheckov, true), eq(parameters.runGitleaks, true), eq(parameters.runSemgrep, true)) }}:
+  - ${{ if or(eq(parameters.runTflint, true), eq(parameters.runTrivy, true), eq(parameters.runCheckov, true), eq(parameters.runGitleaks, true), eq(parameters.runSemgrep, true), eq(parameters.runSonarQube, true), eq(parameters.runTrufflehog, true)) }}:
       - job: '${{ parameters.jobName }}'
         displayName: 'Terraform Lint and Security Scan'
         ${{ if ne(length(parameters.pool), 0) }}:
@@ -160,3 +190,30 @@ jobs:
                       targetPath: '$(Build.ArtifactStagingDirectory)/semgrep'
                       artifact: '${{ parameters.artifactPrefix }}semgrep-report'
                       publishLocation: 'pipeline'
+
+          - ${{ if eq(parameters.runTrufflehog, true) }}:
+              - template: ../../common/tasks/security-trufflehog.yml
+                parameters:
+                  workingDirectory: '${{ parameters.workingDirectory }}'
+                  failOnIssues: ${{ parameters.trufflehogFailOnIssues }}
+                  onlyVerified: ${{ parameters.trufflehogOnlyVerified }}
+
+              - ${{ if eq(parameters.publishScanReports, true) }}:
+                  - task: PublishPipelineArtifact@1
+                    displayName: 'Publish TruffleHog Report'
+                    condition: always()
+                    inputs:
+                      targetPath: '$(Build.ArtifactStagingDirectory)/trufflehog'
+                      artifact: '${{ parameters.artifactPrefix }}trufflehog-report'
+                      publishLocation: 'pipeline'
+
+          - ${{ if eq(parameters.runSonarQube, true) }}:
+              - template: ../../common/tasks/security-sonarqube.yml
+                parameters:
+                  mode: '${{ parameters.sonarMode }}'
+                  sonarHostUrl: '${{ parameters.sonarHostUrl }}'
+                  sonarToken: '${{ parameters.sonarToken }}'
+                  projectKey: '${{ parameters.sonarProjectKey }}'
+                  workingDirectory: '${{ parameters.workingDirectory }}'
+                  sonarQubeServiceConnection: '${{ parameters.sonarQubeServiceConnection }}'
+                  waitForQualityGate: ${{ parameters.sonarWaitForQualityGate }}
